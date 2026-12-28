@@ -1,0 +1,28 @@
+{
+  "name": "@onyx/react",
+  "version": "0.1.0",
+  "private": true,
+  "description": "پایهٔ React فرانت فروشگاه‌های Onyx: ورود پیامکی، سبد خرید، آدرس‌ها و پرداخت، روی Storefront API",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@onyx/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "@payloadcms/plugin-ecommerce": "3.93.0",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@onyx/tsconfig": "workspace:*",
+    "@payloadcms/plugin-ecommerce": "3.93.0",
+    "@types/react": "19.2.14",
+    "react": "19.2.6",
+    "typescript": "5.7.2"
+  }
+}

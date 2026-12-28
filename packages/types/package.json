@@ -1,0 +1,28 @@
+{
+  "name": "@onyx/types",
+  "version": "0.1.0",
+  "private": true,
+  "description": "تایپ‌های تولیدی اسکیمای Onyx (از payload generate:types در apps/engine)؛ برای فرانت‌ها",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/payload-types.ts",
+    "./payload": "./src/payload.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@onyx/tsconfig": "workspace:*",
+    "typescript": "5.7.2",
+    "payload": "3.93.0"
+  },
+  "peerDependencies": {
+    "payload": "3.93.0"
+  },
+  "peerDependenciesMeta": {
+    "payload": {
+      "optional": true
+    }
+  }
+}

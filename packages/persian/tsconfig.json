@@ -1,0 +1,7 @@
+{
+  "extends": "@onyx/tsconfig/base.json",
+  "include": [
+    "src",
+    "test"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@onyx/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "بخش مشترک هستهٔ Onyx با فرانت: پول، قیمت، ارسال، متن فارسی",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./shared": "./src/shared/index.ts",
+    "./persian": "./src/persian.ts"
+  },
+  "dependencies": {
+    "@onyx/persian": "workspace:*"
+  },
+  "devDependencies": {
+    "payload": "3.93.0"
+  }
+}

@@ -1,0 +1,312 @@
+/* ترتیب لایه‌ها: پایهٔ کاشی بعد از preflight تیلویند، کلاس‌های تیلویند همیشه برنده */
+@layer theme, base, kashi, components, utilities;
+@import 'tailwindcss';
+@import '@kashi-ui/css';
+@import 'tw-animate-css';
+/* ظاهر برند — برای سایت جدید فقط این فایل عوض می‌شود */
+@import '../../theme/theme.css';
+@import './motion.css';
+
+@config '../../../tailwind.config.mjs';
+
+@custom-variant dark (&:is([data-theme='dark'] *));
+@custom-variant sm (@media (width >= theme(--breakpoint-sm)));
+@custom-variant md (@media (width >= theme(--breakpoint-md)));
+@custom-variant lg (@media (width >= theme(--breakpoint-lg)));
+@custom-variant xl (@media (width >= theme(--breakpoint-xl)));
+@custom-variant 2xl (@media (width >= theme(--breakpoint-2xl)));
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: unset;
+    font-size: unset;
+  }
+}
+
+@plugin "@tailwindcss/typography";
+
+@source inline("lg:col-span-4");
+@source inline("lg:col-span-6");
+@source inline("lg:col-span-8");
+@source inline("lg:col-span-12");
+@source inline("border-border");
+@source inline("bg-card");
+@source inline("border-error");
+@source inline("bg-error/30");
+@source inline("border-success");
+@source inline("bg-success/30");
+@source inline("border-warning");
+@source inline("bg-warning/30");
+
+@theme {
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 86rem;
+  --font-mono: ui-monospace, monospace;
+  --font-sans: var(--k-font-sans);
+  /* وزن‌ها یک پله آرام‌تر از پیش‌فرض: تیتر با اندازه دیده شود، نه با سیاهی */
+  --font-weight-bold: 650;
+  --font-weight-black: 750;
+}
+
+/* قاب استاندارد سایت: تخت، با خط نازک و بدون سایه؛ ظاهر همهٔ قاب‌ها از همین‌جا عوض می‌شود */
+@utility surface {
+  @apply rounded-2xl bg-card ring-1 ring-border;
+}
+
+/* قفسهٔ کالا: یک قاب با خط نازک که خانه‌های هم‌اندازه داخلش می‌نشینند؛ موبایل لبه‌تا‌لبه */
+@utility shelf {
+  @apply -mx-4 overflow-hidden border-y bg-card sm:mx-0 sm:rounded-xl sm:border-x;
+}
+
+/* جای عکس کالا: همیشه سفید (حتی در حالت تیره)، چون عکس کالا زمینهٔ سفید دارد و کامل دیده می‌شود */
+@utility packshot {
+  @apply relative overflow-hidden bg-white;
+  & img {
+    object-fit: contain;
+  }
+}
+
+@layer utilities {
+  /* کانتینر هم‌اندازهٔ ایران‌اسپورتر: حداکثر ۱۴۲۴px با فاصلهٔ کناری ۱۶/۲۴/۳۲ */
+  .container {
+    width: 100%;
+    max-width: 1424px;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @variant sm {
+    .container {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @variant lg {
+    .container {
+      padding-inline: 2rem;
+    }
+  }
+
+  /* بخش‌های صفحهٔ اول: فاصلهٔ یکسان بالای هر بخش */
+  .section-gap {
+    padding-top: 3rem;
+  }
+
+  @variant sm {
+    .section-gap {
+      padding-top: 4.5rem;
+    }
+  }
+}
+
+/* نگاشت توکن‌های قالب (shadcn) به توکن‌های کاشی؛ پالت‌های --k-brand-* و --k-deal-* در src/theme/theme.css تعیین می‌شوند */
+:root,
+[data-theme='light'] {
+  /* صفحه سفید است تا عکس کالا یک‌دست بنشیند؛ خنثای روشن فقط برای نوارهای جداکننده (muted) */
+  --background: var(--k-shab-0);
+  --foreground: var(--k-shab-950);
+  --card: var(--k-shab-0);
+  --card-foreground: var(--k-shab-950);
+  --popover: var(--k-shab-0);
+  --popover-foreground: var(--k-shab-950);
+  --primary: var(--k-brand-600);
+  --primary-foreground: #fff;
+  --secondary: var(--k-shab-100);
+  --secondary-foreground: var(--k-shab-950);
+  --muted: var(--k-shab-50);
+  --muted-foreground: var(--k-shab-500);
+  --accent: var(--k-shab-100);
+  --accent-foreground: var(--k-shab-950);
+  --destructive: var(--k-anar-600);
+  --destructive-foreground: var(--k-anar-600);
+  --border: var(--k-shab-100);
+  --input: var(--k-shab-200);
+  --ring: var(--k-brand-500);
+  --success: var(--k-pesteh-50);
+  --success-foreground: var(--k-pesteh-700);
+  --warning: var(--k-zafaran-50);
+  --error: var(--k-anar-50);
+  --brand: var(--k-brand-600);
+  --brand-soft: var(--k-brand-50);
+  --brand-text: var(--k-brand-600);
+  --deal: var(--k-deal-500);
+  --deal-soft: var(--k-deal-50);
+  --deal-text: var(--k-deal-700);
+  --shadow-card: none;
+}
+
+/* زمینهٔ فوتر در هر دو حالت همان رنگ تیرهٔ برند است */
+:root {
+  --footer: var(--hero);
+}
+html[data-theme='dark'] {
+  /* دکمهٔ اصلی کاشی روی زمینهٔ تیره یک پله روشن‌تر، تا دیده شود */
+  --k-bg-brand: var(--k-brand-500);
+  --k-bg-brand-hover: var(--k-brand-400);
+}
+
+[data-theme='dark'] {
+  --background: var(--k-shab-1000);
+  --foreground: var(--k-shab-50);
+  --card: var(--k-shab-925);
+  --card-foreground: var(--k-shab-50);
+  --popover: var(--k-shab-900);
+  --popover-foreground: var(--k-shab-50);
+  --primary: var(--k-brand-500);
+  --primary-foreground: #fff;
+  --secondary: var(--k-shab-850);
+  --secondary-foreground: var(--k-shab-50);
+  --muted: var(--k-shab-850);
+  --muted-foreground: var(--k-shab-400);
+  --accent: var(--k-shab-850);
+  --accent-foreground: var(--k-shab-50);
+  --destructive: var(--k-anar-500);
+  --destructive-foreground: var(--k-anar-400);
+  --border: var(--k-shab-850);
+  --input: var(--k-shab-700);
+  --ring: var(--k-brand-400);
+  --success: rgb(106 174 51 / 0.14);
+  --success-foreground: var(--k-pesteh-400);
+  --warning: color-mix(in oklab, var(--k-zafaran-500) 14%, transparent);
+  --error: rgb(248 59 71 / 0.14);
+  --brand: var(--k-brand-500);
+  --brand-soft: color-mix(in oklab, var(--k-brand-500) 16%, transparent);
+  --brand-text: var(--k-brand-300);
+  --deal: var(--k-deal-500);
+  --deal-soft: color-mix(in oklab, var(--k-deal-500) 14%, transparent);
+  --deal-text: var(--k-deal-400);
+  --shadow-card: none;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  /* همهٔ گردی‌ها از --radius تم؛ قاب‌های بزرگ فقط کمی گردتر از دکمه‌ها */
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: calc(var(--radius) * 0.75);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) * 1.25);
+  --radius-3xl: calc(var(--radius) * 1.5);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-text: var(--brand-text);
+  --color-deal: var(--deal);
+  --color-deal-soft: var(--deal-soft);
+  --color-deal-text: var(--deal-text);
+  --color-hero: var(--hero);
+  --color-success-foreground: var(--success-foreground);
+  --shadow-card: var(--shadow-card);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply min-h-[100vh] flex flex-col;
+  }
+}
+
+/* بیرون از لایه: پایهٔ کاشی (لایهٔ بعد از base) زمینهٔ سفید خودش را روی رنگ برند می‌گذاشت */
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* شمارهٔ فهرست‌ها در متن صفحه‌ها */
+.prose ol {
+  list-style-type: persian;
+}
+
+/* حلقهٔ فوکوس عمومی در لایهٔ base تا کلاس‌های تیلویند بر آن غلبه کنند؛
+   ورودی‌های کاشی (.k-input) و کامپوننت‌هایش حلقهٔ فوکوس خودشان را دارند. */
+@layer base {
+  :where(a, button, input):not(.k-input *, [class*='k-']) {
+    @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+}
+
+/* شماره‌ها و کدهای لاتین (کد پیگیری، پلاک، ...) داخل متن راست‌چین */
+.ltr-nums {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* ── موبایل ── */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* اسکرول افقی ریل‌ها بدون نوار اسکرول */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* فاصلهٔ امن پایین صفحه در آیفون (برای نوار پایین) */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* نوار متحرک (RTL: به سمت راست حرکت می‌کند) */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
+  }
+}
+
+/*
+ * کاشی وقتی فیلد خالی است (placeholder نمایش داده می‌شود) جهت را rtl می‌کند تا متن راهنمای فارسی درست بیاید؛
+ * ولی راهنمای عددی مثل «۰۹۱۲ ۳۴۵ ۶۷۸۹» در rtl گروه‌بندی‌اش برعکس می‌شود. فیلدهای عددی همیشه ltr و راست‌چین می‌مانند.
+ */
+.k-input__control:is(
+  [type='tel'],
+  [type='number'],
+  [inputmode='tel'],
+  [inputmode='numeric'],
+  [inputmode='decimal']
+) {
+  direction: ltr;
+  text-align: right;
+}
+
+/* قاب .k-input خودش حلقهٔ فوکوس را نشان می‌دهد؛ خود input نباید حاشیه یا outline دوم بکشد */
+.k-input__control:focus,
+.k-input__control:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

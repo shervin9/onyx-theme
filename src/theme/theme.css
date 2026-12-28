@@ -1,0 +1,49 @@
+/*
+ * تم قالب پایه: خنثی، تا برند هر فروشگاه روی آن بنشیند.
+ *   رنگ اصلی: shab (خاکستری تیرهٔ کاشی؛ ۶۰۰ = shab-800) · تخفیف و تأکید: anar (قرمز)
+ *
+ * فروشگاه تازه: این فایل و stores/<store>/src/site.config.ts (colors) را با هم عوض کنید.
+ * پالت‌های آمادهٔ کاشی: lajvard (آبی)، zafaran (نارنجی)، firoozeh (فیروزه‌ای)، pesteh (سبز)، anar (قرمز)، shab (خنثی).
+ * برای رنگ اختصاصی، به‌جای var(...) مقدار مستقیم بدهید (۵۰ روشن‌ترین ← ۹۵۰ تیره‌ترین؛ ۶۰۰ رنگ دکمه).
+ */
+:root {
+  --k-brand-50: var(--k-shab-100);
+  --k-brand-100: var(--k-shab-100);
+  --k-brand-200: var(--k-shab-200);
+  --k-brand-300: var(--k-shab-400);
+  --k-brand-400: var(--k-shab-500);
+  --k-brand-500: var(--k-shab-700);
+  --k-brand-600: var(--k-shab-800);
+  --k-brand-700: var(--k-shab-850);
+  --k-brand-800: var(--k-shab-900);
+  --k-brand-900: var(--k-shab-925);
+  --k-brand-950: var(--k-shab-950);
+
+  --k-deal-50: var(--k-anar-50);
+  --k-deal-100: var(--k-anar-100);
+  --k-deal-200: var(--k-anar-200);
+  --k-deal-300: var(--k-anar-300);
+  --k-deal-400: var(--k-anar-400);
+  --k-deal-500: var(--k-anar-500);
+  --k-deal-600: var(--k-anar-600);
+  --k-deal-700: var(--k-anar-700);
+  --k-deal-800: var(--k-anar-800);
+  --k-deal-900: var(--k-anar-900);
+  --k-deal-950: var(--k-anar-950);
+
+  /* گردی گوشه‌ها: ۱ = پیش‌فرض کاشی */
+  --k-radius-factor: 0.6;
+  --radius: 0.5rem;
+}
+
+/* پس‌زمینهٔ تیرهٔ بنر اصلی، کمپین‌ها و نوار اعلان (هم‌خوان با siteConfig.colors.ink) */
+:root,
+[data-theme='light'] {
+  --hero: #1c1f26;
+  --hero-from: #262a33;
+  --hero-to: #0d0e11;
+  --hero-via: #15171c;
+}
+[data-theme='dark'] {
+  --hero: #0d0e11;
+}

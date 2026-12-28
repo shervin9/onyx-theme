@@ -1,0 +1,22 @@
+{
+  "name": "@onyx/module-vehicles",
+  "version": "0.1.0",
+  "private": true,
+  "description": "بخش خودرو و یادآورها: توابع مشترک بک‌اند و فرانت (تاریخ و سررسید یادآور)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./dates": "./src/reminders/dates.ts",
+    "./shared": "./src/reminders/shared.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@onyx/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@onyx/tsconfig": "workspace:*",
+    "typescript": "5.7.2"
+  }
+}

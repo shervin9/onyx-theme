@@ -1,0 +1,20 @@
+{
+  "name": "@onyx-store/starter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "مقدارهای پیش‌فرض و آیکون دسته‌ها",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./site": "./src/site.config.ts",
+    "./category-icons": "./src/categoryIcons.ts",
+    "./home-static": "./src/seed/home-static.ts"
+  },
+  "dependencies": {
+    "@kashi-ui/icons": "1.0.0",
+    "@onyx/types": "workspace:*"
+  },
+  "devDependencies": {
+    "payload": "3.93.0"
+  }
+}

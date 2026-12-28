@@ -1,0 +1,20 @@
+{
+  "name": "@onyx/persian",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ابزارهای متن و عدد فارسی: ارقام، ی و ک عربی، شمارهٔ موبایل",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@onyx/tsconfig": "workspace:*",
+    "typescript": "5.7.2",
+    "vitest": "4.0.18"
+  }
+}

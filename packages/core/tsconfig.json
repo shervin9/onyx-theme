@@ -1,0 +1,10 @@
+{
+  "extends": "@onyx/tsconfig/base.json",
+  "include": [
+    "src",
+    "test"
+  ],
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  }
+}
