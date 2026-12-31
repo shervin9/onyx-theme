@@ -1,3 +1,4 @@
+import { securityHeaders } from '@onyx/core/security-headers'
 import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -28,6 +29,7 @@ const member = (source: string, destination = source, has: { type: 'query'; key:
  */
 const nextConfig: NextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   images: {
     localPatterns: [{ pathname: '/api/media/file/**' }, { pathname: '/brand/**' }, { pathname: '/banners/**' }],
     qualities: [90, 100],
@@ -41,6 +43,7 @@ const nextConfig: NextConfig = {
   // دیده شود. مسیرهای شخصی همان no-store پیش‌فرض Next را نگه می‌دارند.
   async headers() {
     return [
+      securityHeaders,
       {
         source: '/((?!_next/|next/|api/|admin|_onyx/|account|orders|checkout|cart|login|create-account|forgot-password|find-order|logout|r/|p/|brand/|banners/|.*\\.[a-z0-9]+$).*)',
         headers: [{ key: 'Cache-Control', value: 'private, no-cache' }],

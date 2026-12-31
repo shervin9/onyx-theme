@@ -148,9 +148,9 @@ export const useCartTotals = () => {
   const threshold = settings?.freeShippingThreshold ?? 0
   const freeShipping = qualifiesForFreeShipping(subtotal, threshold)
   const [flow] = useCheckoutFlow()
-  // اگر در مراحل پرداخت روش ارسالی (با قیمت سرور) انتخاب شده، همان نمایش داده می‌شود
+  // قیمت سرور برای روش ارسال انتخاب‌شده، تا وقتی سبد همانی است که برایش قیمت گرفته شده
   const baseShipping =
-    flow.shippingQuote?.price ??
+    (flow.shippingQuote?.subtotal === subtotal ? flow.shippingQuote.price : undefined) ??
     (settings === undefined ? undefined : freeShipping ? 0 : settings.shippingCost)
   const remainingForFree = threshold > 0 ? Math.max(0, threshold - subtotal) : 0
   // کد تخفیف: مبلغ را سرور حساب کرده؛ کد «ارسال رایگان» هزینهٔ ارسال را صفر می‌کند
@@ -174,17 +174,9 @@ export const useCartTotals = () => {
   }
 }
 
-/** تا سبد از localStorage/API نرسیده، «سبد خالی» نشان داده نشود. */
-export const useCartReady = () => {
-  const { cart } = useCart()
-  const [timedOut, setTimedOut] = useState(false)
-  useEffect(() => {
-    if (cart) return
-    const t = window.setTimeout(() => setTimedOut(true), 1500)
-    return () => window.clearTimeout(t)
-  }, [cart])
-  return Boolean(cart) || timedOut
-}
+/** موجودی ثبت‌شده کمتر از تعداد سبد است */
+export const isShort = ({ quantity, stock }: Pick<CartLine, 'quantity' | 'stock'>) =>
+  typeof stock === 'number' && stock < quantity
 
 export type CartTotals = ReturnType<typeof useCartTotals>
 

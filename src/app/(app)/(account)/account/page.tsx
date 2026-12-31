@@ -50,35 +50,28 @@ export default async function AccountPage() {
   const { name: storeName } = await getSite()
   const summary = userSummary(user)
 
-  let recent: Order[] = []
-  let total = 0
-  let processing = 0
-  let addresses = 0
   const [cars, reminders] = await Promise.all([
     siteConfig.features.vehicles ? loadMyCars(onyx, user) : [],
     siteConfig.features.vehicles ? loadReminders(onyx, user) : [],
   ])
 
-  try {
-    const [recentResult, processingResult, addressCount] = await Promise.all([
-      onyx.data.find<Order>('orders', {
-        depth: 2,
-        limit: 3,
-        sort: '-createdAt',
-        where: { customer: { equals: user.id } },
-      }),
-      onyx.data.count('orders', {
-        where: { and: [{ customer: { equals: user.id } }, { status: { equals: 'processing' } }] },
-      }),
-      onyx.data.count('addresses', { where: { customer: { equals: user.id } } }),
-    ])
-    recent = recentResult.docs
-    total = recentResult.totalDocs
-    processing = processingResult.totalDocs
-    addresses = addressCount.totalDocs
-  } catch (error) {
-    console.error('Failed to load account dashboard', error)
-  }
+  // خطا به error.tsx می‌رود؛ صفر و «سفارشی ندارید» به‌جای خطا نشان داده نمی‌شود
+  const [
+    { docs: recent, totalDocs: total },
+    { totalDocs: processing },
+    { totalDocs: addresses },
+  ] = await Promise.all([
+    onyx.data.find<Order>('orders', {
+      depth: 2,
+      limit: 3,
+      sort: '-createdAt',
+      where: { customer: { equals: user.id } },
+    }),
+    onyx.data.count('orders', {
+      where: { and: [{ customer: { equals: user.id } }, { status: { equals: 'processing' } }] },
+    }),
+    onyx.data.count('addresses', { where: { customer: { equals: user.id } } }),
+  ])
 
   return (
     <div className="flex flex-col gap-4">

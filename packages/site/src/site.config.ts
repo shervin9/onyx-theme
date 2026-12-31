@@ -17,10 +17,10 @@ export const siteConfig = {
   /** نام لاتین/نشان‌واژه */
   latinName: 'starter',
   /** شعار کوتاه کنار لوگو و در عنوان صفحهٔ اول */
-  tagline: 'قالب پایهٔ Onyx Commerce',
+  tagline: 'فروشگاه اینترنتی',
   /** توضیح پیش‌فرض متا و فوتر */
   description:
-    'فروشگاه نمونه روی Onyx Commerce؛ قالب پایه برای ساختن فروشگاه تازه.',
+    'خرید آنلاین با ارسال به سراسر کشور.',
   /** دامنهٔ اصلی بدون پروتکل؛ نشانی کامل سرور از NEXT_PUBLIC_SERVER_URL می‌آید */
   domain: 'example.com',
   locale: { dir: 'rtl', lang: 'fa' },

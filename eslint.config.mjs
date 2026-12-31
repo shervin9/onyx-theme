@@ -28,6 +28,8 @@ const eslintConfig = defineConfig([
   },
   globalIgnores([
     '.next/**',
+    'packages/**',
+    'tools/**',
     'out/**',
     'build/**',
     'next-env.d.ts',

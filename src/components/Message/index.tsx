@@ -33,6 +33,7 @@ export const Message: React.FC<{
           },
           className,
         )}
+        role={error ? 'alert' : undefined}
       >
         {messageToRender}
       </div>

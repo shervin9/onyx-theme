@@ -43,7 +43,9 @@ export const CouponChip = ({ className }: { className?: string }) => {
           className="grid size-11 shrink-0 place-items-center rounded-2xl transition-colors hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/10"
           disabled={loading}
           onClick={() => {
-            void remove().then(() => toast.success('کد تخفیف حذف شد.'))
+            void remove().then((ok) =>
+              ok ? toast.success('کد تخفیف حذف شد.') : toast.error('کد تخفیف حذف نشد. دوباره تلاش کنید.'),
+            )
           }}
           type="button"
         >

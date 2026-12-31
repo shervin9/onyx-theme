@@ -5,6 +5,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react'
 
 import { useCheckoutFlow } from '@/components/checkout/flowState'
 import {
+  apiFetch,
   type CouponStatus,
   EMPTY_COUPON_STATUS,
   normalizeCouponCode,
@@ -176,14 +177,19 @@ export const useCoupon = () => {
     [cartId, key, mobile],
   )
 
+  /** false یعنی حذف نشد و کد هنوز روی سبد است */
   const remove = useCallback(async () => {
-    if (!cartId) return
+    if (!cartId) return false
     const id = ++seq
     set({ loading: true })
     try {
-      await post('remove', { cartId })
-    } finally {
+      await apiFetch('/api/coupons/remove', { body: { cartId, secret: cartSecret() } })
       if (id === seq) set({ key, loading: false, status: EMPTY_COUPON_STATUS })
+      return true
+    } catch {
+      // کد هنوز روی سبد سرور است؛ نشانش هم می‌ماند
+      if (id === seq) set({ loading: false })
+      return false
     }
   }, [cartId, key])
 

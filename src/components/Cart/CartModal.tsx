@@ -11,14 +11,15 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { toPersianDigits } from '@onyx/core/persian'
-import { Button } from '@kashi-ui/react'
+import { Button, Spinner } from '@kashi-ui/react'
+import { useCartStatus } from '@onyx/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import React, { useState } from 'react'
 
 import { useCartTotals } from './cartData'
 import { useCartCount } from './cartData'
-import { CartEmpty, CartLines } from './CartLines'
+import { CartEmpty, CartLines, CartLoadError } from './CartLines'
 import { FreeShippingProgress } from './CartSummary'
 import { CouponAutoApply } from './CouponAutoApply'
 import { OpenCartButton } from './OpenCart'
@@ -27,6 +28,7 @@ import { OpenCartButton } from './OpenCart'
 export function CartModal() {
   const count = useCartCount()
   const totals = useCartTotals()
+  const status = useCartStatus()
   const pathname = usePathname()
   // مسیری که کشو در آن باز شده؛ با تغییر مسیر، کشو خودبه‌خود بسته است
   const [openOn, setOpenOn] = useState<string>()
@@ -55,7 +57,15 @@ export function CartModal() {
           </SheetHeader>
 
           {!count ? (
-            <CartEmpty onNavigate={close} />
+            status === 'loading' ? (
+              <div aria-label="در حال بارگذاری سبد خرید" className="flex justify-center py-16" role="status">
+                <Spinner size="lg" />
+              </div>
+            ) : status === 'failed' ? (
+              <CartLoadError />
+            ) : (
+              <CartEmpty onNavigate={close} />
+            )
           ) : (
             <>
               <FreeShippingProgress className="border-b px-4 py-3" totals={totals} />

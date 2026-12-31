@@ -6,7 +6,7 @@ import { clearCheckoutFlow } from '@/components/checkout/flowState'
 import { useResetCartSession } from '@/providers/Ecommerce'
 import { Icon } from '@/components/icons/Icon'
 import { Button, Spinner } from '@kashi-ui/react'
-import { useCart, usePayments } from '@onyx/react'
+import { paymentRefusal, useCart, usePayments } from '@onyx/react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -16,16 +16,20 @@ import { useEffect, useRef, useState } from 'react'
  *   زرین‌پال: ?gateway=zarinpal&Authority=...&Status=OK|NOK
  *   زیبال:    ?gateway=zibal&trackId=...&success=1|0
  *   بقیه:     ?gateway=...&reference=...&status=OK|FAILED (برگشت اسنپ‌پی و دیجی‌پی را engine به این شکل درمی‌آورد)
+ *   سفارش رایگان با هر درگاهی: ?gateway=...&reference=free-<uuid>&status=OK
  */
 const readCallback = (params: URLSearchParams) => {
   const gateway = params.get('gateway') ?? ''
+  if (gateway && params.get('reference')) {
+    return { gateway, paid: params.get('status') === 'OK', reference: params.get('reference') }
+  }
   if (gateway === 'zarinpal') {
     return { gateway, paid: params.get('Status') === 'OK', reference: params.get('Authority') }
   }
   if (gateway === 'zibal') {
     return { gateway, paid: params.get('success') === '1', reference: params.get('trackId') }
   }
-  return { gateway, paid: params.get('status') === 'OK', reference: gateway ? params.get('reference') : null }
+  return { gateway, paid: false, reference: null }
 }
 
 export const ConfirmOrder: React.FC = () => {
@@ -38,6 +42,8 @@ export const ConfirmOrder: React.FC = () => {
   // بانک پرداخت را ناموفق اعلام کرده؛ از خود آدرس برگشت مشخص است
   const cancelled = Boolean(callback.reference) && !callback.paid
   const [unconfirmed, setUnconfirmed] = useState(false)
+  // سفارش رایگان پولی نگرفته، پس سرور می‌تواند نپذیرد (کد پر شده، کالا تمام شده)
+  const [refused, setRefused] = useState<string>()
   // فقط یک بار تأیید شود، حتی اگر کامپوننت دوباره رندر شود
   const isConfirming = useRef(false)
 
@@ -84,7 +90,10 @@ export const ConfirmOrder: React.FC = () => {
         }
         router.replace(`/orders/${result.orderID}?${query}`)
       })
-      .catch(() => setUnconfirmed(true))
+      .catch((err) => {
+        setRefused(paymentRefusal(err)?.message)
+        setUnconfirmed(true)
+      })
   }, [cart, resetCartSession, confirmOrder, router, searchParams])
 
   // سبد در این مرورگر نیست یا سفارش همین حالا خودکار ثبت شده؛ مشتری پشت صفحهٔ انتظار نماند
@@ -97,7 +106,7 @@ export const ConfirmOrder: React.FC = () => {
 
   return (
     <>
-      <AppBar desktop fallbackHref="/" title={cancelled ? 'پرداخت ناموفق' : 'تأیید پرداخت'} />
+      <AppBar desktop fallbackHref="/" title={cancelled ? 'پرداخت ناموفق' : refused ? 'سفارش ثبت نشد' : 'تأیید پرداخت'} />
       <div className="container flex min-h-[70vh] items-center justify-center py-10">
         <div className="surface flex w-full max-w-md flex-col items-center gap-4 px-6 py-10 text-center">
           {cancelled ? (
@@ -117,6 +126,19 @@ export const ConfirmOrder: React.FC = () => {
                   بازگشت به سبد
                 </Button>
               </div>
+            </>
+          ) : refused ? (
+            <>
+              <span className="grid size-20 place-items-center rounded-full bg-destructive/10 text-destructive-foreground">
+                <Icon name="error" size={44} />
+              </span>
+              <h1 className="text-xl font-black">سفارش ثبت نشد</h1>
+              <p className="text-sm leading-7 text-muted-foreground" role="alert">
+                {refused}
+              </p>
+              <Button as={Link} block className="mt-2" href="/cart" size="lg" variant="primary">
+                بازگشت به سبد
+              </Button>
             </>
           ) : unconfirmed ? (
             <>

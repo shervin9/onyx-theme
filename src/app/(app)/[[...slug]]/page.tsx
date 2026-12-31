@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 
-import { realPhone } from '@onyx/core/shared'
+import { phoneList } from '@onyx/core/shared'
 import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { RenderHero } from '@/heros/RenderHero'
 import { JsonLd } from '@/components/JsonLd'
@@ -68,7 +68,7 @@ export default async function Page({ params }: Args) {
       }
     >
       {settings && (
-        <JsonLd data={storeJsonLd({ ...(await storeSeo(settings)), phone: realPhone(shop?.supportPhone) })} />
+        <JsonLd data={storeJsonLd({ ...(await storeSeo(settings)), phone: phoneList(shop?.supportPhone)[0]?.label })} />
       )}
       {/* تیتر اسلایدها h2 است و با هر اسلاید عوض می‌شود؛ صفحه یک h1 ثابت برای گوگل و صفحه‌خوان دارد */}
       {(!hero?.type || hero.type === 'none') && (

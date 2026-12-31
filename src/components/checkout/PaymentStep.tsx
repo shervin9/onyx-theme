@@ -6,7 +6,7 @@ import { toPersianDigits } from '@onyx/core/persian'
 import { guestEmailFromMobile } from '@/lib/guestEmail'
 import { cn } from '@/utilities/cn'
 import { Textarea } from '@kashi-ui/react'
-import { usePayments } from '@onyx/react'
+import { type PaymentRefusal, paymentRefusal, useCart, usePayments } from '@onyx/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
@@ -18,11 +18,12 @@ import { CheckoutSection, CheckoutShell } from './CheckoutShell'
 import { useCheckoutAuth, useCheckoutFlow } from './flowState'
 import { gatewayMeta } from './gateways'
 import { ShippingOptions } from './ShippingOptions'
-import { BankTransferDetails, type BankTransferSettings } from './BankTransferDetails'
+import { type BankAccount, BankTransferDetails, type PaymentSettings } from './BankTransferDetails'
 import { apiFetch } from '@onyx/core/shared'
 import { clearCheckoutFlow } from './flowState'
 import { useResetCartSession } from '@/providers/Ecommerce'
-import { useCartTotals } from '@/components/Cart/cartData'
+import { isShort, useCartTotals } from '@/components/Cart/cartData'
+import { cartSecret } from '@/lib/cartSecret'
 import { useOffers } from './useOffers'
 import {
   EMPTY_RECEIPT,
@@ -39,25 +40,37 @@ export const PaymentStep: React.FC = () => {
   const auth = useCheckoutAuth()
   const { initiatePayment, paymentMethods: allPaymentMethods } = usePayments()
   const resetCartSession = useResetCartSession()
-  const [bankSettings, setBankSettings] = useState<BankTransferSettings>()
+  const { cart, refreshCart } = useCart()
+  const [settings, setSettings] = useState<PaymentSettings>()
+  const [bankAccount, setBankAccount] = useState<BankAccount>()
   const totals = useCartTotals()
-  const instalments = bankSettings?.instalments ?? []
+  const instalments = settings?.instalments ?? []
   const { offers, pending: offersPending } = useOffers(totals.total, instalments.length > 0)
   const paymentMethods = allPaymentMethods.filter(({ name }) => {
-    if (name === 'bankTransfer') return bankSettings?.available
+    if (name === 'bankTransfer') return settings?.available
     if (instalments.includes(name)) return offers.some((o) => o.name === name)
-    return bankSettings?.gateways?.includes(name)
+    return settings?.gateways?.includes(name)
   })
   const [flow, update, hydrated] = useCheckoutFlow()
   const [error, setError] = useState<string>()
+  const [refusal, setRefusal] = useState<PaymentRefusal['code']>()
+  // با هر رد شدن به‌خاطر سبد یا ارسال، قیمت ارسال دوباره گرفته می‌شود
+  const [quoteRound, setQuoteRound] = useState(0)
   const [redirecting, setRedirecting] = useState(false)
   const [receipt, setReceipt] = useState<ReceiptDraft>(EMPTY_RECEIPT)
   const patchReceipt = (patch: Partial<ReceiptDraft>) => setReceipt((r) => ({ ...r, ...patch }))
 
   useEffect(() => {
-    apiFetch<BankTransferSettings>('/api/bank-transfer/settings')
-      .then(setBankSettings)
+    apiFetch<PaymentSettings>('/api/bank-transfer/settings')
+      .then(setSettings)
       .catch(() => setError('دریافت روش‌های پرداخت ناموفق بود. صفحه را تازه کنید.'))
+  }, [])
+
+  // برگشت با دکمهٔ Back از صفحهٔ بانک، همین صفحه را با حالت «در حال ثبت» زنده می‌کند
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => e.persisted && setRedirecting(false)
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
   }, [])
 
   const gateway =
@@ -66,9 +79,22 @@ export const PaymentStep: React.FC = () => {
   const offerPending = offersPending && instalments.includes(flow.gateway ?? '')
   const address = flow.address
   const [shippingReady, setShippingReady] = useState(false)
+  const cartId = cart?.id
+  // بعد از روش ارسال: secret سبد مهمان کمی بعد از بارگذاری صفحه نوشته می‌شود و پیش از آن سبد پیدا نمی‌شود
+  const wantsAccount = gateway === 'bankTransfer' && shippingReady && !bankAccount
+  useEffect(() => {
+    if (!wantsAccount || !cartId) return
+    apiFetch<BankAccount>('/api/bank-transfer/account', { body: { cartId, secret: cartSecret() } })
+      .then(setBankAccount)
+      .catch(() => setError('دریافت شمارهٔ حساب ناموفق بود. صفحه را تازه کنید.'))
+  }, [cartId, wantsAccount])
   const coupon = useCoupon()
   // کد ثبت‌شده‌ای که دیگر معتبر نیست: سرور پرداخت را رد می‌کند، پس پیش از آن به مشتری گفته می‌شود
   const couponBlocked = coupon.status.applied && !coupon.status.valid
+
+  const shortLine = totals.lines.find(isShort)
+  // کد تخفیف کل مبلغ را پوشانده؛ سفارش بدون واریز و بدون درگاه ثبت می‌شود
+  const free = totals.count > 0 && totals.shipping !== undefined && totals.total === 0
 
   // بدون آدرس به مرحلهٔ قبل برمی‌گردد (مثلاً بازکردن مستقیم لینک)
   useEffect(() => {
@@ -85,6 +111,7 @@ export const PaymentStep: React.FC = () => {
     shippingReady &&
     !offerPending &&
     !couponBlocked &&
+    !shortLine &&
     !coupon.loading &&
     (auth === 'user' || customerEmail),
   )
@@ -100,11 +127,14 @@ export const PaymentStep: React.FC = () => {
       return
     }
     setError(undefined)
+    setRefusal(undefined)
     setRedirecting(true)
+    const customerNote = flow.notes?.trim().slice(0, 500)
     try {
       const result = (await initiatePayment(gateway, {
         additionalData: {
           ...(customerEmail ? { customerEmail } : {}),
+          ...(customerNote ? { customerNote } : {}),
           billingAddress: address,
           shippingAddress: address,
         },
@@ -121,7 +151,7 @@ export const PaymentStep: React.FC = () => {
       // سفارش واریزی ثبت شد؛ از اینجا به بعد خطا نباید به «ثبت ناموفق» تعبیر شود
       const target = new URL(result.redirectUrl, window.location.origin)
       target.searchParams.set('placed', '1')
-      if (result.orderID && receiptComplete(receipt)) {
+      if (result.orderID && receiptComplete(receipt) && !free) {
         try {
           await uploadReceipt(result.orderID, target.searchParams.get('accessToken') ?? '', receipt)
           target.searchParams.set('receipt', 'sent')
@@ -147,12 +177,13 @@ export const PaymentStep: React.FC = () => {
       if (latest.applied && !latest.valid) {
         message = `کد تخفیف ${latest.code ?? ''} دیگر قابل استفاده نیست: ${latest.error ?? ''}`
       }
-      try {
-        const data = JSON.parse((err as Error).message)
-        if (data?.cause?.code === 'OutOfStock')
-          message = 'موجودی یک یا چند کالای سبد شما تمام شده است.'
-      } catch {
-        // پیام خطا JSON نیست
+      // سرور دلیل را گفته و سبد یا استعلام ارسال را درست کرده؛ همان را نشان بده و صفحه را با آن یکی کن
+      const refused = paymentRefusal(err)
+      if (refused) {
+        message = refused.message
+        setRefusal(refused.code)
+        if (refused.code === 'cart' || refused.code === 'stock') await refreshCart().catch(() => undefined)
+        if (refused.code === 'cart' || refused.code === 'shipping') setQuoteRound((n) => n + 1)
       }
       setError(message)
       toast.error(message)
@@ -171,16 +202,16 @@ export const PaymentStep: React.FC = () => {
         icon: 'lock',
         label: redirecting
           ? 'در حال ثبت…'
-          : gateway !== 'bankTransfer'
+          : gateway !== 'bankTransfer' && !free
             ? 'پرداخت و ثبت سفارش'
-            : receiptComplete(receipt)
+            : receiptComplete(receipt) && !free
               ? 'ثبت سفارش و ارسال رسید'
               : 'ثبت سفارش',
         loading: redirecting,
         onClick: pay,
       }}
       note={
-        gateway === 'bankTransfer'
+        gateway === 'bankTransfer' && !free
           ? 'پرداخت پس از تطبیق رسید با حساب فروشگاه تأیید می‌شود'
           : undefined
       }
@@ -217,12 +248,16 @@ export const PaymentStep: React.FC = () => {
             </div>
           </CheckoutSection>
 
-          <ShippingOptions onReady={setShippingReady} />
+          <ShippingOptions key={quoteRound} onReady={setShippingReady} />
 
           <CheckoutSection title="روش پرداخت">
-            {paymentMethods.length === 0 ? (
+            {free ? (
               <p className="rounded-2xl bg-muted p-4 text-center text-sm text-muted-foreground">
-                {bankSettings
+                مبلغی برای پرداخت نمانده است؛ فقط سفارش را ثبت کنید.
+              </p>
+            ) : paymentMethods.length === 0 ? (
+              <p className="rounded-2xl bg-muted p-4 text-center text-sm text-muted-foreground">
+                {settings
                   ? 'اطلاعات حساب واریز هنوز توسط فروشگاه تکمیل نشده است. لطفاً با پشتیبانی تماس بگیرید.'
                   : 'در حال دریافت روش‌های پرداخت…'}
               </p>
@@ -278,13 +313,13 @@ export const PaymentStep: React.FC = () => {
             )}
           </CheckoutSection>
 
-          {gateway === 'bankTransfer' && bankSettings && (
+          {gateway === 'bankTransfer' && bankAccount && !free && (
             <>
               <CheckoutSection title="۱. واریز مبلغ">
                 <BankTransferDetails
-                  account={bankSettings}
+                  account={bankAccount}
                   amount={totals.total}
-                  instructions={bankSettings.instructions}
+                  instructions={bankAccount.instructions}
                 />
               </CheckoutSection>
               <CheckoutSection
@@ -293,8 +328,8 @@ export const PaymentStep: React.FC = () => {
               >
                 <p className="text-sm leading-7 text-muted-foreground">
                   اگر واریز کرده‌اید، رسید را همین‌جا بفرستید. اگر هنوز واریز نکرده‌اید، سفارش را
-                  ثبت کنید و رسید را بعداً از صفحهٔ سفارش ارسال کنید؛ کالاها تا آن زمان برایتان رزرو
-                  می‌ماند.
+                  ثبت کنید و رسید را بعداً از صفحهٔ سفارش ارسال کنید؛ کالاها تا ۴۸ ساعت
+                  برایتان رزرو می‌ماند و بعد از آن، سفارش بدون رسید لغو می‌شود.
                 </p>
                 <ReceiptFields disabled={redirecting} onChange={patchReceipt} value={receipt} />
               </CheckoutSection>
@@ -304,7 +339,7 @@ export const PaymentStep: React.FC = () => {
           <CheckoutSection title="توضیحات سفارش">
             <Textarea
               label="توضیحات"
-              maxLength={300}
+              maxLength={500}
               onChange={(e) => update({ notes: e.target.value })}
               optional
               placeholder="مثلاً زمان مناسب تحویل یا نشانی دقیق‌تر"
@@ -318,7 +353,38 @@ export const PaymentStep: React.FC = () => {
               error={`کد تخفیف ${coupon.status.code} قابل استفاده نیست: ${coupon.status.error ?? ''} آن را از خلاصهٔ سفارش حذف کنید یا سبد را تغییر دهید.`}
             />
           )}
-          {error && <Message error={error} />}
+          {shortLine && (
+            <Message
+              error={
+                <>
+                  موجودی «{shortLine.product.title}» کافی نیست.{' '}
+                  <Link className="font-bold underline underline-offset-4" href="/cart">
+                    اصلاح سبد خرید
+                  </Link>
+                </>
+              }
+            />
+          )}
+          {error && (
+            <Message
+              error={
+                <>
+                  {error}
+                  {refusal === 'purchased' && (
+                    <>
+                      {' '}
+                      <Link
+                        className="font-bold underline underline-offset-4"
+                        href={auth === 'user' ? '/orders' : '/find-order'}
+                      >
+                        {auth === 'user' ? 'سفارش‌های من' : 'پیگیری سفارش'}
+                      </Link>
+                    </>
+                  )}
+                </>
+              }
+            />
+          )}
         </>
       )}
     </CheckoutShell>

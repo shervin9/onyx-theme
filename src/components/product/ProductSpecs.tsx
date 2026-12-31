@@ -30,7 +30,7 @@ export const specRows = (product: Product) =>
     ...(product.specs ?? []).map((row) => [row.title, persianValue(row.value)]),
     ...(siteConfig.features.vehicles
       ? ([
-          ['نصب', product.installable ? 'نصب در محل (تهران)' : 'بدون خدمات نصب'],
+          ['نصب', product.installable ? 'نصب در محل' : 'بدون خدمات نصب'],
           ['سازگاری', fitmentSummary(product.fitment)],
         ] as [string, string][])
       : []),

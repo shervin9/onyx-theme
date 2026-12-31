@@ -2,8 +2,8 @@
 
 import { normalizeCouponCode } from '@onyx/core/shared'
 import { useCart } from '@onyx/react'
-import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import React, { Suspense, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { readPendingCoupon, useCoupon, writePendingCoupon } from './useCoupon'
@@ -20,8 +20,17 @@ let notified = ''
  * به‌محض وجود سبد خرید خودکار اعمال می‌شود. اگر شرط کد (حداقل خرید، کالای مشمول) هنوز برقرار نباشد،
  * کد در انتظار می‌ماند و با تغییر سبد دوباره امتحان می‌شود.
  */
-export const CouponAutoApply = () => {
+export const CouponAutoApply = () => (
+  // useSearchParams بدون Suspense صفحه‌های ایستا را از کش بیرون می‌برد
+  <Suspense fallback={null}>
+    <AutoApply />
+  </Suspense>
+)
+
+const AutoApply = () => {
   const pathname = usePathname()
+  // «اعمال کد» کمپین فقط پارامتر همین صفحه را عوض می‌کند
+  const urlCoupon = useSearchParams().get('coupon')
   const router = useRouter()
   const { apply, loading, status } = useCoupon()
   const self = useRef(Symbol('coupon-auto-apply'))
@@ -41,9 +50,10 @@ export const CouponAutoApply = () => {
     const params = new URLSearchParams(window.location.search)
     const code = normalizeCouponCode(params.get('coupon'))
     if (!code) return
+    lastAttempt = ''
+    notified = ''
     if (readPendingCoupon() !== code) {
       writePendingCoupon(code)
-      lastAttempt = ''
       toast.success(`کد تخفیف ${code} ذخیره شد`, {
         description: 'هنگام خرید خودکار روی سبد شما اعمال می‌شود.',
       })
@@ -58,7 +68,7 @@ export const CouponAutoApply = () => {
       },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname])
+  }, [pathname, urlCoupon])
 
   const { cart } = useCart()
   const hasCart = Boolean(cart?.id && cart.items?.length)
@@ -106,6 +116,7 @@ export const CouponAutoApply = () => {
     status.code,
     status.valid,
     tick,
+    urlCoupon,
   ])
 
   return null

@@ -27,7 +27,7 @@ export const Email: React.FC<EmailField & Pick<FormFieldProps, 'errors' | 'regis
           id={name}
           type="text"
           {...register(name, {
-            pattern: /^\S[^\s@]*@\S+$/,
+            pattern: { message: 'ایمیل را درست وارد کنید؛ مثل name@example.com', value: /^\S[^\s@]*@\S+$/ },
             required: requiredFromProps ? requiredMessage(label, name) : undefined,
           })}
         />

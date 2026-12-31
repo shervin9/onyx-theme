@@ -6,11 +6,14 @@ import { AppBar } from '@/components/AppBar'
 import { SearchSuggestions } from '@/components/Header/SearchBar'
 import { Icon } from '@/components/icons/Icon'
 import { addRecentSearch, clearRecentSearches, getRecentSearches } from '@/lib/recentSearches'
+import { siteConfig } from '@/site.config'
 import { useRouter } from 'next/navigation'
 import React, { useMemo, useState, useSyncExternalStore } from 'react'
 
-/** عبارت‌های پرجستجو؛ با دادهٔ فروشگاه هم‌خوان نگه داشته شوند تا نتیجه‌ای خالی نشان ندهند. */
-const POPULAR_TERMS = ['روکش صندلی', 'کف‌پوش', 'ضبط', 'دوربین دنده عقب', 'لامپ', 'ردیاب', 'واکس', 'باتری']
+/** عبارت‌های پرجستجوی لوازم خودرو؛ فروشگاه‌های دیگر دسته‌ها و جستجوهای اخیر را می‌بینند. */
+const POPULAR_TERMS = siteConfig.features.vehicles
+  ? ['روکش صندلی', 'کف‌پوش', 'ضبط', 'دوربین دنده عقب', 'لامپ', 'ردیاب', 'واکس', 'باتری']
+  : []
 
 const recentListeners = new Set<() => void>()
 
@@ -89,24 +92,26 @@ export const SearchScreen = ({ categories }: { categories: CategoryLink[] }) => 
           recent={recent}
         />
 
-        <div>
-          <p className="mb-2 flex items-center gap-1.5 text-sm font-bold">
-            <Icon name="sparkles" size={18} />
-            جستجوهای پرطرفدار
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {POPULAR_TERMS.map((term) => (
-              <button
-                className="min-h-11 rounded-full bg-card px-4 text-sm ring-1 ring-border hover:bg-brand-soft hover:text-brand-text"
-                key={term}
-                onClick={() => submit(term)}
-                type="button"
-              >
-                {term}
-              </button>
-            ))}
+        {POPULAR_TERMS.length > 0 && (
+          <div>
+            <p className="mb-2 flex items-center gap-1.5 text-sm font-bold">
+              <Icon name="sparkles" size={18} />
+              جستجوهای پرطرفدار
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {POPULAR_TERMS.map((term) => (
+                <button
+                  className="min-h-11 rounded-full bg-card px-4 text-sm ring-1 ring-border hover:bg-brand-soft hover:text-brand-text"
+                  key={term}
+                  onClick={() => submit(term)}
+                  type="button"
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </>
   )

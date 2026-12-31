@@ -280,6 +280,7 @@ export interface Order {
         quantity: number;
         title?: string | null;
         unitPrice?: number | null;
+        discount?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -308,6 +309,10 @@ export interface Order {
     trackingCode?: string | null;
     senderName?: string | null;
     submittedAt?: string | null;
+    /**
+     * اگر تا این زمان رسیدی نرسد، سفارش خودکار لغو و کالا آزاد می‌شود.
+     */
+    receiptDeadline?: string | null;
     reviewNote?: string | null;
     reviewedAt?: string | null;
     reviewedBy?: (number | null) | User;
@@ -319,6 +324,7 @@ export interface Order {
       iban?: string | null;
     };
   };
+  customerNote?: string | null;
   mobile?: string | null;
   shippingCost?: number | null;
   discount?: number | null;
@@ -472,6 +478,7 @@ export interface Product {
    */
   restricted?: boolean | null;
   importKey?: string | null;
+  inventoryBase?: number | null;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -601,7 +608,26 @@ export interface Page {
   id: number;
   title: string;
   publishedOn?: string | null;
+  layout: (
+    | HeroSliderBlock
+    | VehicleFinderBlock
+    | CampaignBannerBlock
+    | VehicleMarqueeBlock
+    | RecentlyViewedBlockType
+    | PromoBannersBlock
+    | ProductRailBlock
+    | FeaturesBlock
+    | CategoryGridBlock
+    | CallToActionBlock
+    | ContentBlock
+    | MediaBlock
+    | BannerBlock
+    | FormBlock
+  )[];
   hero: {
+    /**
+     * متن خود صفحه را در زبانهٔ «محتوا» بنویسید.
+     */
     type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
     richText?: {
       root: {
@@ -639,22 +665,6 @@ export interface Page {
       | null;
     media?: (number | null) | Media;
   };
-  layout: (
-    | HeroSliderBlock
-    | VehicleFinderBlock
-    | CampaignBannerBlock
-    | VehicleMarqueeBlock
-    | RecentlyViewedBlockType
-    | PromoBannersBlock
-    | ProductRailBlock
-    | FeaturesBlock
-    | CategoryGridBlock
-    | CallToActionBlock
-    | ContentBlock
-    | MediaBlock
-    | BannerBlock
-    | FormBlock
-  )[];
   meta?: {
     title?: string | null;
     /**
@@ -1316,6 +1326,7 @@ export interface Variant {
   inventory?: number | null;
   priceInIRTEnabled?: boolean | null;
   priceInIRT?: number | null;
+  inventoryBase?: number | null;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string | null;
@@ -1436,9 +1447,9 @@ export interface User {
    */
   mobile?: string | null;
   /**
-   * کارمند سفارش‌ها: ارسال، چاپ و مرجوعی. کارمند محصولات: محصول، دسته، قیمت و موجودی. پول، تنظیمات و مشتری‌ها فقط با مدیر است. کارمند با ایمیل و رمز وارد می‌شود.
+   * کارمند سفارش‌ها: ارسال، چاپ و مرجوعی. کارمند محصولات: محصول، دسته، قیمت و موجودی. کارمند محتوا: صفحه‌ها، کمپین، منو و عکس. پول، تنظیمات و مشتری‌ها فقط با مدیر است. چند نقش را می‌شود با هم داد. کارمند با ایمیل و رمز وارد می‌شود.
    */
-  roles?: ('admin' | 'customer' | 'orders' | 'products')[] | null;
+  roles?: ('admin' | 'customer' | 'orders' | 'products' | 'content')[] | null;
   catalogs?: (number | Catalog)[] | null;
   recoveryHash?: string | null;
   orders?: {
@@ -1627,6 +1638,7 @@ export interface Transaction {
       | null;
     discount?: number | null;
     couponCode?: string | null;
+    customerNote?: string | null;
     token?: string | null;
     returnedAt?: string | null;
     deliveredAt?: string | null;
@@ -1666,6 +1678,7 @@ export interface Transaction {
       | null;
     discount?: number | null;
     couponCode?: string | null;
+    customerNote?: string | null;
     token?: string | null;
     returnedAt?: string | null;
     deliveredAt?: string | null;
@@ -1705,6 +1718,7 @@ export interface Transaction {
       | null;
     discount?: number | null;
     couponCode?: string | null;
+    customerNote?: string | null;
     token?: string | null;
     returnedAt?: string | null;
     deliveredAt?: string | null;
@@ -1744,6 +1758,7 @@ export interface Transaction {
       | null;
     discount?: number | null;
     couponCode?: string | null;
+    customerNote?: string | null;
     token?: string | null;
     returnedAt?: string | null;
     deliveredAt?: string | null;
@@ -1783,6 +1798,7 @@ export interface Transaction {
       | null;
     discount?: number | null;
     couponCode?: string | null;
+    customerNote?: string | null;
     token?: string | null;
     returnedAt?: string | null;
     deliveredAt?: string | null;
@@ -1822,6 +1838,7 @@ export interface Transaction {
       | null;
     discount?: number | null;
     couponCode?: string | null;
+    customerNote?: string | null;
     token?: string | null;
     returnedAt?: string | null;
     deliveredAt?: string | null;
@@ -2075,6 +2092,7 @@ export interface Return {
   mobile?: string | null;
   reply?: string | null;
   refundAmount?: number | null;
+  viaGateway?: boolean | null;
   refundRef?: string | null;
   approvedAt?: string | null;
   receivedAt?: string | null;
@@ -2561,6 +2579,24 @@ export interface UsersSelect<T extends boolean = true> {
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
   publishedOn?: T;
+  layout?:
+    | T
+    | {
+        heroSlider?: T | HeroSliderBlockSelect<T>;
+        vehicleFinder?: T | VehicleFinderBlockSelect<T>;
+        campaignBanner?: T | CampaignBannerBlockSelect<T>;
+        vehicleMarquee?: T | VehicleMarqueeBlockSelect<T>;
+        recentlyViewed?: T | RecentlyViewedBlockTypeSelect<T>;
+        promoBanners?: T | PromoBannersBlockSelect<T>;
+        productRail?: T | ProductRailBlockSelect<T>;
+        features?: T | FeaturesBlockSelect<T>;
+        categoryGrid?: T | CategoryGridBlockSelect<T>;
+        cta?: T | CallToActionBlockSelect<T>;
+        content?: T | ContentBlockSelect<T>;
+        mediaBlock?: T | MediaBlockSelect<T>;
+        banner?: T | BannerBlockSelect<T>;
+        formBlock?: T | FormBlockSelect<T>;
+      };
   hero?:
     | T
     | {
@@ -2582,24 +2618,6 @@ export interface PagesSelect<T extends boolean = true> {
               id?: T;
             };
         media?: T;
-      };
-  layout?:
-    | T
-    | {
-        heroSlider?: T | HeroSliderBlockSelect<T>;
-        vehicleFinder?: T | VehicleFinderBlockSelect<T>;
-        campaignBanner?: T | CampaignBannerBlockSelect<T>;
-        vehicleMarquee?: T | VehicleMarqueeBlockSelect<T>;
-        recentlyViewed?: T | RecentlyViewedBlockTypeSelect<T>;
-        promoBanners?: T | PromoBannersBlockSelect<T>;
-        productRail?: T | ProductRailBlockSelect<T>;
-        features?: T | FeaturesBlockSelect<T>;
-        categoryGrid?: T | CategoryGridBlockSelect<T>;
-        cta?: T | CallToActionBlockSelect<T>;
-        content?: T | ContentBlockSelect<T>;
-        mediaBlock?: T | MediaBlockSelect<T>;
-        banner?: T | BannerBlockSelect<T>;
-        formBlock?: T | FormBlockSelect<T>;
       };
   meta?:
     | T
@@ -3181,6 +3199,7 @@ export interface ReturnsSelect<T extends boolean = true> {
   mobile?: T;
   reply?: T;
   refundAmount?: T;
+  viaGateway?: T;
   refundRef?: T;
   approvedAt?: T;
   receivedAt?: T;
@@ -3422,6 +3441,7 @@ export interface VariantsSelect<T extends boolean = true> {
   inventory?: T;
   priceInIRTEnabled?: T;
   priceInIRT?: T;
+  inventoryBase?: T;
   createdAt?: T;
   updatedAt?: T;
   deletedAt?: T;
@@ -3523,6 +3543,7 @@ export interface ProductsSelect<T extends boolean = true> {
   brand?: T;
   restricted?: T;
   importKey?: T;
+  inventoryBase?: T;
   generateSlug?: T;
   slug?: T;
   createdAt?: T;
@@ -3567,6 +3588,7 @@ export interface OrdersSelect<T extends boolean = true> {
         quantity?: T;
         title?: T;
         unitPrice?: T;
+        discount?: T;
         id?: T;
       };
   shippingAddress?:
@@ -3598,6 +3620,7 @@ export interface OrdersSelect<T extends boolean = true> {
         trackingCode?: T;
         senderName?: T;
         submittedAt?: T;
+        receiptDeadline?: T;
         reviewNote?: T;
         reviewedAt?: T;
         reviewedBy?: T;
@@ -3611,6 +3634,7 @@ export interface OrdersSelect<T extends boolean = true> {
               iban?: T;
             };
       };
+  customerNote?: T;
   mobile?: T;
   shippingCost?: T;
   discount?: T;
@@ -3662,6 +3686,7 @@ export interface TransactionsSelect<T extends boolean = true> {
         shippingMethod?: T;
         discount?: T;
         couponCode?: T;
+        customerNote?: T;
         token?: T;
         returnedAt?: T;
         deliveredAt?: T;
@@ -3679,6 +3704,7 @@ export interface TransactionsSelect<T extends boolean = true> {
         shippingMethod?: T;
         discount?: T;
         couponCode?: T;
+        customerNote?: T;
         token?: T;
         returnedAt?: T;
         deliveredAt?: T;
@@ -3696,6 +3722,7 @@ export interface TransactionsSelect<T extends boolean = true> {
         shippingMethod?: T;
         discount?: T;
         couponCode?: T;
+        customerNote?: T;
         token?: T;
         returnedAt?: T;
         deliveredAt?: T;
@@ -3713,6 +3740,7 @@ export interface TransactionsSelect<T extends boolean = true> {
         shippingMethod?: T;
         discount?: T;
         couponCode?: T;
+        customerNote?: T;
         token?: T;
         returnedAt?: T;
         deliveredAt?: T;
@@ -3730,6 +3758,7 @@ export interface TransactionsSelect<T extends boolean = true> {
         shippingMethod?: T;
         discount?: T;
         couponCode?: T;
+        customerNote?: T;
         token?: T;
         returnedAt?: T;
         deliveredAt?: T;
@@ -3747,6 +3776,7 @@ export interface TransactionsSelect<T extends boolean = true> {
         shippingMethod?: T;
         discount?: T;
         couponCode?: T;
+        customerNote?: T;
         token?: T;
         returnedAt?: T;
         deliveredAt?: T;
@@ -3958,15 +3988,16 @@ export interface ShopSetting {
     link?: string | null;
   };
   shippingCost: number;
-  /**
-   * صفر یعنی ارسال رایگان غیرفعال است.
-   */
   freeShippingThreshold?: number | null;
   supportPhone?: string | null;
   /**
-   * چند شماره را با کاما جدا کنید.
+   * چند شماره را با کاما جدا کنید. کد تأیید تغییرهای حساس هم به اولین شماره می‌رود، اگر حساب مدیر موبایل نداشته باشد.
    */
   adminMobiles?: string | null;
+  /**
+   * فقط هنگام ثبت‌نام اینماد، اگر ایمیل دامنه ندارید: عدد بخش «افزودن متاتگ در صفحه اصلی» را اینجا بگذارید و ذخیره کنید، بعد در همان بخش «تایید متاتگ» را بزنید. بعد از تأیید می‌توانید پاکش کنید.
+   */
+  enamadVerification?: string | null;
   /**
    * بعد از گرفتن نماد، در پنل enamad.ir کد نشان (HTML) را کامل کپی کنید و اینجا بچسبانید. نشان پایین همهٔ صفحه‌ها دیده می‌شود. دامنهٔ ثبت‌شده در اینماد باید همین دامنهٔ سایت باشد.
    */
@@ -4035,6 +4066,7 @@ export interface Integration {
       orderPaid?: string | null;
       orderShipped?: string | null;
       adminNewOrder?: string | null;
+      orderUpdate?: string | null;
       backInStock?: string | null;
       cartReminder?: string | null;
       returnUpdate?: string | null;
@@ -4045,13 +4077,18 @@ export interface Integration {
   createdAt?: string | null;
 }
 /**
- * اتصال به پستکس برای محاسبهٔ هزینهٔ ارسال لحظه‌ای و ثبت خودکار مرسوله. اگر پستکس غیرفعال باشد یا پاسخ ندهد، هزینهٔ ثابت «تنظیمات فروشگاه» استفاده می‌شود.
+ * هزینهٔ ثابت برای همهٔ سفارش‌ها. اگر پستکس را فعال کنید هزینه لحظه‌ای حساب می‌شود و هزینهٔ ثابت فقط وقتی پستکس پاسخ ندهد به کار می‌آید.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "shipping-settings".
  */
 export interface ShippingSetting {
   id: number;
+  shippingCost: number;
+  /**
+   * صفر یعنی ارسال رایگان غیرفعال است.
+   */
+  freeShippingThreshold?: number | null;
   postex?: {
     enabled?: boolean | null;
     autoCreateParcel?: boolean | null;
@@ -4275,6 +4312,7 @@ export interface ShopSettingsSelect<T extends boolean = true> {
   freeShippingThreshold?: T;
   supportPhone?: T;
   adminMobiles?: T;
+  enamadVerification?: T;
   enamadCode?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4324,6 +4362,7 @@ export interface IntegrationsSelect<T extends boolean = true> {
               orderPaid?: T;
               orderShipped?: T;
               adminNewOrder?: T;
+              orderUpdate?: T;
               backInStock?: T;
               cartReminder?: T;
               returnUpdate?: T;
@@ -4339,6 +4378,8 @@ export interface IntegrationsSelect<T extends boolean = true> {
  * via the `definition` "shipping-settings_select".
  */
 export interface ShippingSettingsSelect<T extends boolean = true> {
+  shippingCost?: T;
+  freeShippingThreshold?: T;
   postex?:
     | T
     | {

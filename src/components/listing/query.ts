@@ -2,11 +2,11 @@ import type { Product, Vehicle } from '@/payload-types'
 import type { Where } from '@onyx/sdk'
 
 import { type CategoryLink, getCategories } from '@/lib/categories'
-import { sorting } from '@/lib/constants'
 import { cached, onyx } from '@/lib/onyx'
 
 import { type ListingParams, PAGE_SIZE } from './params'
-import { normalizePersianText } from '@onyx/core/persian'
+import { normalizePersianText, toLatinDigits, toPersianDigits } from '@onyx/core/persian'
+import { getPricing, inStock } from '@onyx/core/shared'
 import { PRODUCT_CARD_SELECT, type ProductCard } from '@/lib/products'
 
 export type ListingCategory = CategoryLink
@@ -19,19 +19,23 @@ export type ListingFacets = {
 
 const PRICE_STEP = 10_000
 
+/** قیمت تنوع‌دار از تنوع‌هایش می‌آید (getPricing)، نه از خود محصول */
+const PRICE_SELECT = { compareAtPrice: true, enableVariants: true, priceInIRT: true, variants: true } as const
+
 /** دسته‌ها، برندهای سازنده (با تعداد) و بازهٔ قیمت؛ کوچک است و چند دقیقه کش می‌شود. */
 export const getFacets = async (): Promise<ListingFacets> => {
   const [categories, products] = await Promise.all([
     getCategories(),
-    onyx.data.find<Pick<Product, 'id' | 'manufacturer' | 'priceInIRT'>>(
+    onyx.data.find<Pick<Product, 'id' | 'manufacturer' | keyof typeof PRICE_SELECT>>(
       'products',
       {
-        depth: 0,
+        depth: 1,
         pagination: false,
-        select: { manufacturer: true, priceInIRT: true },
+        populate: { variants: { priceInIRT: true } },
+        select: { manufacturer: true, ...PRICE_SELECT },
         where: { _status: { equals: 'published' } },
       },
-      cached('products'),
+      cached('products', 'variants'),
     ),
   ])
 
@@ -39,7 +43,8 @@ export const getFacets = async (): Promise<ListingFacets> => {
   const prices: number[] = []
   for (const p of products.docs) {
     if (p.manufacturer) counts.set(p.manufacturer, (counts.get(p.manufacturer) ?? 0) + 1)
-    if (typeof p.priceInIRT === 'number') prices.push(p.priceInIRT)
+    const { price } = getPricing(p)
+    if (typeof price === 'number') prices.push(price)
   }
 
   const min = prices.length ? Math.min(...prices) : 0
@@ -85,9 +90,11 @@ export const getListing = async (p: ListingParams): Promise<ListingResult> => {
   const and: Where[] = [{ _status: { equals: 'published' } }]
 
   if (p.q) {
-    const q = normalizePersianText(p.q)
+    // «۲۰۶» و «206»، و «کف‌پوش» و «کف پوش» یکی‌اند؛ like هر کلمه را جدا می‌جوید
+    const q = normalizePersianText(p.q).replace(/[\s\u200c]+/g, ' ').trim()
+    const forms = [...new Set([toLatinDigits(q), toPersianDigits(toLatinDigits(q))])]
     and.push({
-      or: [{ title: { like: q } }, { sku: { like: q } }, { manufacturer: { like: q } }],
+      or: forms.flatMap((like) => [{ title: { like } }, { sku: { like } }, { manufacturer: { like } }]),
     })
   }
   if (p.category.length) and.push({ categories: { in: p.category.map(Number) } })
@@ -97,10 +104,33 @@ export const getListing = async (p: ListingParams): Promise<ListingResult> => {
       or: [{ 'fitment.universal': { equals: true } }, { 'fitment.vehicles': { in: [vehicle.id] } }],
     })
   }
-  if (p.min) and.push({ priceInIRT: { greater_than_equal: p.min } })
-  if (p.max) and.push({ priceInIRT: { less_than_equal: p.max } })
-  if (p.inStock) {
-    and.push({ or: [{ inventory: { greater_than: 0 } }, { enableVariants: { equals: true } }] })
+  if (p.inStock || p.min || p.max) {
+    // تنوع‌دارها جدا حساب می‌شوند: موجودی و قیمت خود محصول برایشان معنا ندارد
+    const variable = await onyx.data.find<Pick<Product, 'enableVariants' | 'id' | 'inventory' | 'priceInIRT' | 'variants'>>(
+      'products',
+      {
+        depth: 1,
+        pagination: false,
+        populate: { variants: { inventory: true, priceInIRT: true } },
+        select: { enableVariants: true, inventory: true, priceInIRT: true, variants: true },
+        where: { and: [{ _status: { equals: 'published' } }, { enableVariants: { equals: true } }] },
+      },
+      cached('products', 'variants'),
+    )
+    const { inStock: onlyInStock, max = Infinity, min = 0 } = p
+    const simple: Where[] = [{ enableVariants: { not_equals: true } }]
+    if (onlyInStock) simple.push({ inventory: { greater_than: 0 } })
+    if (p.min) simple.push({ priceInIRT: { greater_than_equal: p.min } })
+    if (p.max) simple.push({ priceInIRT: { less_than_equal: p.max } })
+    const matching = variable.docs
+      .filter((d) => {
+        if (onlyInStock && !inStock(d)) return false
+        if (!p.min && !p.max) return true
+        const { price } = getPricing(d)
+        return typeof price === 'number' && price >= min && price <= max
+      })
+      .map((d) => d.id)
+    and.push({ or: [{ and: simple }, ...(matching.length ? [{ id: { in: matching } }] : [])] })
   }
 
   const where: Where = { and }
@@ -109,24 +139,26 @@ export const getListing = async (p: ListingParams): Promise<ListingResult> => {
     onyx.data.find<T>('products', args, cached('products', 'media', 'variants'))
   const vehicleInfo = vehicle && { id: vehicle.id, slug: vehicle.slug, title: vehicle.title }
 
-  if (p.sort === 'discount') {
-    // مقدار null در ترتیب نزولی پستگرس اول می‌آید؛ پس درصد تخفیف را در حافظه حساب می‌کنیم.
-    const all = await find<Pick<Product, 'compareAtPrice' | 'id' | 'priceInIRT'>>({
-      depth: 0,
+  if (p.sort !== 'newest') {
+    // ترتیب دیتابیس قیمت تنوع‌ها را نمی‌بیند و null را در ترتیب نزولی اول می‌آورد؛ پس در حافظه مرتب می‌کنیم.
+    const all = await find<Pick<Product, 'id' | keyof typeof PRICE_SELECT>>({
+      depth: 1,
       pagination: false,
-      select: { compareAtPrice: true, priceInIRT: true },
+      populate: { variants: { priceInIRT: true } },
+      select: PRICE_SELECT,
       sort: '-createdAt',
       where,
     })
+    /** کوچک‌تر یعنی جلوتر؛ بی‌قیمت همیشه آخر */
+    const rank = (d: Partial<Product>) => {
+      const { compareAt, price } = getPricing(d)
+      if (typeof price !== 'number') return Number.MAX_SAFE_INTEGER
+      if (p.sort === 'discount') return compareAt ? price / compareAt - 1 : 0
+      return p.sort === 'cheapest' ? price : -price
+    }
     const ids = all.docs
-      .map((d) => ({
-        id: d.id,
-        pct:
-          d.compareAtPrice && d.priceInIRT && d.compareAtPrice > d.priceInIRT
-            ? 1 - d.priceInIRT / d.compareAtPrice
-            : 0,
-      }))
-      .sort((a, b) => b.pct - a.pct)
+      .map((d) => ({ id: d.id, rank: rank(d) }))
+      .sort((a, b) => a.rank - b.rank)
       .slice(0, limit)
       .map((d) => d.id)
 
@@ -136,7 +168,7 @@ export const getListing = async (p: ListingParams): Promise<ListingResult> => {
       depth: 1,
       limit: ids.length,
       pagination: false,
-      populate: { variants: { priceInIRT: true } },
+      populate: { variants: { inventory: true, priceInIRT: true } },
       select: PRODUCT_CARD_SELECT,
       where: { id: { in: ids } },
     })
@@ -151,9 +183,9 @@ export const getListing = async (p: ListingParams): Promise<ListingResult> => {
   const res = await find<ListingProduct>({
     depth: 1,
     limit,
-    populate: { variants: { priceInIRT: true } },
+    populate: { variants: { inventory: true, priceInIRT: true } },
     select: PRODUCT_CARD_SELECT,
-    sort: sorting.find((s) => s.value === p.sort)?.payloadSort ?? '-createdAt',
+    sort: '-createdAt',
     where,
   })
 

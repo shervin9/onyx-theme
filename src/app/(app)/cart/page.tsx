@@ -19,11 +19,12 @@ const getSuggestions = async () => {
       {
         depth: 1,
         limit: 16,
+        populate: { variants: { inventory: true, priceInIRT: true } },
         select: PRODUCT_CARD_SELECT,
         sort: '-createdAt',
         where: { _status: { equals: 'published' } },
       },
-      cached('products', 'media'),
+      cached('products', 'media', 'variants'),
     )
     return docs
   } catch {

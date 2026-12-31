@@ -4,7 +4,7 @@ import type { Where } from '@onyx/sdk'
 import { cached, onyx } from '@/lib/onyx'
 import { relationId } from '@onyx/core/shared'
 import { normalizePersianText } from '@onyx/core/persian'
-import { PRODUCT_CARD_SELECT, type ProductCard } from '@/lib/products'
+import { PRODUCT_CARD_SELECT, type ProductCard, toCard } from '@/lib/products'
 
 /** محصول سبک برای کارت‌ها؛ fitment.vehicles به شناسه‌ها خلاصه شده تا فیلتر سمت مرورگر ساده باشد. */
 export type CampaignProduct = Omit<ProductCard, 'fitment'> & {
@@ -88,6 +88,8 @@ const slim = (p: Partial<Product> & { id: number }): CampaignProduct => ({
   priceInIRT: p.priceInIRT ?? null,
   slug: p.slug ?? '',
   title: p.title ?? '',
+  // موجودی و قیمت کالای تنوع‌دار از تنوع‌ها می‌آید
+  variants: toCard(p).variants,
 })
 
 /** کالاهای کمپین: انتخاب دستی + قوانین، و گروه‌های کیت (دستی به ترتیب، یا بر اساس دسته). */
@@ -99,11 +101,12 @@ export const getCampaignData = async (campaign: Campaign): Promise<CampaignData>
         depth: 1,
         limit,
         pagination: false,
+        populate: { variants: { inventory: true, priceInIRT: true } },
         select: PRODUCT_CARD_SELECT,
         sort: '-createdAt',
         where: { and: [{ _status: { equals: 'published' } }, ...where] },
       },
-      cached('products', 'media'),
+      cached('products', 'media', 'variants'),
     )
     return res.docs.map((d) => slim(d as Partial<Product> & { id: number }))
   }

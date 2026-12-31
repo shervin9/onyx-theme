@@ -17,7 +17,10 @@ import { CartProvider, type CartProviderProps } from './cart'
 
 export * from './auth'
 export * from './cart'
-export { useAddresses, useCart, useCurrency, useEcommerce, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
+export { useAddressesStatus } from './addresses'
+export { useCart, useCartStatus } from './cartActions'
+export * from './payment'
+export { useAddresses, useCurrency, useEcommerce, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
 
 export const OnyxProvider: React.FC<CartProviderProps> = ({ children, ...cart }) => (
   <AuthProvider>

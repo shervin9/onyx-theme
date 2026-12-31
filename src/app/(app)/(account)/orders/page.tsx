@@ -7,25 +7,23 @@ import { EmptyState, PageTitle } from '@/components/account/ui'
 import { OrderItem } from '@/components/OrderItem'
 import { toPersianDigits } from '@onyx/core/persian'
 
-export default async function Orders() {
+const PAGE_SIZE = 50
+
+export default async function Orders({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const page = Math.min(Math.max(Math.trunc(Number((await searchParams).page)) || 1, 1), 20)
   const { onyx, user } = await requireUser('/orders')
 
-  let orders: Order[] = []
-  try {
-    const result = await onyx.data.find<Order>('orders', {
-      depth: 2,
-      limit: 50,
-      sort: '-createdAt',
-      where: { customer: { equals: user.id } },
-    })
-    orders = result.docs
-  } catch (error) {
-    console.error('Failed to load orders', error)
-  }
+  // خطا به error.tsx می‌رود؛ «سفارشی ندارید» فقط وقتی گفته می‌شود که واقعاً نیست
+  const { docs: orders, totalDocs } = await onyx.data.find<Order>('orders', {
+    depth: 2,
+    limit: PAGE_SIZE * page,
+    sort: '-createdAt',
+    where: { customer: { equals: user.id } },
+  })
 
   return (
     <div>
-      <PageTitle sub={orders.length ? `${toPersianDigits(orders.length)} سفارش` : undefined}>
+      <PageTitle sub={totalDocs ? `${toPersianDigits(totalDocs)} سفارش` : undefined}>
         سفارش‌ها
       </PageTitle>
 
@@ -50,6 +48,13 @@ export default async function Orders() {
             </li>
           ))}
         </ul>
+      )}
+      {orders.length < totalDocs && (
+        <div className="flex justify-center pt-4">
+          <LinkButton href={`/orders?page=${page + 1}`} size="lg" variant="secondary">
+            سفارش‌های قدیمی‌تر
+          </LinkButton>
+        </div>
       )}
     </div>
   )

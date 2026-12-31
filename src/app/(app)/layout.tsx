@@ -14,14 +14,16 @@ import { getSeoSettings } from '@/lib/seo'
 import { siteConfig } from '@/site.config'
 import { getSite } from '@/lib/site'
 import { SiteProvider } from '@/providers/Site'
+import { getCachedGlobal } from '@/utilities/getGlobals'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import { brandCss, getServerSideURL } from '@onyx/core/shared'
 import React from 'react'
 import './globals.css'
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const [{ bingVerification, googleVerification }, site] = await Promise.all([
+  const [{ bingVerification, googleVerification }, { enamadVerification }, site] = await Promise.all([
     getSeoSettings(),
+    getCachedGlobal('shop-settings')(),
     getSite(),
   ])
   return {
@@ -37,7 +39,10 @@ export const generateMetadata = async (): Promise<Metadata> => {
     },
     verification: {
       google: googleVerification || undefined,
-      other: bingVerification ? { 'msvalidate.01': bingVerification } : undefined,
+      other: {
+        ...(bingVerification && { 'msvalidate.01': bingVerification }),
+        ...(enamadVerification && { enamad: enamadVerification }),
+      },
     },
   }
 }

@@ -31,7 +31,8 @@ export type AuthContext<U extends OnyxUser = OnyxUser> = {
   joinCatalog: (code: string) => Promise<JoinCatalogResult>
   /** ورود با ایمیل و گذرواژه (مسیر فرعی مدیران) */
   login: (args: { email: string; password: string }) => Promise<U>
-  logout: () => Promise<void>
+  /** «already»: نشستی باز نبود */
+  logout: () => Promise<'already' | 'done'>
   /** ارسال کد یک‌بارمصرف پیامکی به موبایل */
   requestOtp: (mobile: string) => Promise<OtpRequestResult>
   setUser: (user: U | null) => void
@@ -117,13 +118,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   )
 
   const logout = useCallback<AuthContext['logout']>(async () => {
+    let result: 'already' | 'done' = 'done'
     try {
       await apiFetch('/api/users/logout', { method: 'POST' })
-    } catch {
-      throw new Error('هنگام خروج از حساب خطایی رخ داد.')
+    } catch (err) {
+      // ۴۰۰ یعنی کاربری وارد نیست؛ بقیه یعنی نشست هنوز باز است
+      if (!(err instanceof ApiError) || err.status !== 400) throw new Error('هنگام خروج از حساب خطایی رخ داد.')
+      result = 'already'
     }
     setUser(null)
     setStatus('loggedOut')
+    return result
   }, [])
 
   useEffect(() => {

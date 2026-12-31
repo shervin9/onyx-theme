@@ -8,7 +8,7 @@ import { Button } from '@kashi-ui/react'
 import { useCart } from '@onyx/react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { toast } from 'sonner'
 
 import { isPurchasable } from './theme'
@@ -20,11 +20,6 @@ export const AddKitButton = ({ products }: { products: CampaignProduct[] }) => {
   const { addItem, cart } = useCart()
   const router = useRouter()
   const [busy, setBusy] = useState(false)
-  // addItem پلاگین شناسهٔ سبد را از closure می‌خواند؛ بعد از ساخت سبد باید نسخهٔ تازه‌اش را صدا بزنیم
-  const addRef = useRef(addItem)
-  useEffect(() => {
-    addRef.current = addItem
-  }, [addItem])
 
   const inCart = new Set((cart?.items ?? []).map((i) => relationId(i.product)))
   const purchasable = products.filter(isPurchasable)
@@ -50,16 +45,8 @@ export const AddKitButton = ({ products }: { products: CampaignProduct[] }) => {
     let added = 0
     try {
       for (const p of addable) {
-        const before = addRef.current
-        const hadCart = Boolean(cart?.id) || added > 0
-        await before({ product: p.id })
+        await addItem({ product: p.id })
         added++
-        if (!hadCart) {
-          // صبر تا رندر بعدی که addItem را با شناسهٔ سبد تازه می‌سازد (حداکثر ۳ ثانیه)
-          for (let i = 0; i < 60 && addRef.current === before; i++) {
-            await new Promise((r) => setTimeout(r, 50))
-          }
-        }
       }
       toast.success(`${toPersianDigits(added)} کالا به سبد خرید اضافه شد`, {
         action: { label: 'مشاهدهٔ سبد', onClick: () => router.push('/cart') },

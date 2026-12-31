@@ -23,5 +23,8 @@ export const fitsVehicle = (
   vehicleId?: number | null,
 ) => !vehicleId || product.fitment.universal || product.fitment.vehicles.includes(vehicleId)
 
-export const isPurchasable = (p: { enableVariants?: boolean | null; inventory?: number | null }) =>
-  !p.enableVariants && (p.inventory ?? 0) > 0
+export const isPurchasable = (p: {
+  enableVariants?: boolean | null
+  inventory?: number | null
+  priceInIRT?: number | null
+}) => !p.enableVariants && (p.inventory ?? 0) > 0 && Boolean(p.priceInIRT)

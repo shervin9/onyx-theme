@@ -44,6 +44,8 @@ export type SiteInfo = {
     llmsTxt: boolean
     googleVerification?: string | null
     bingVerification?: string | null
+    /** کد مالکیت دامنه برای <meta name="enamad"> */
+    enamadVerification?: string | null
     /** شناسهٔ GTM-… ؛ فرانت خودش اسکریپت را بارگذاری می‌کند */
     googleTagManager?: string | null
     social: string[]

@@ -8,7 +8,7 @@ import { toCard } from '@/lib/products'
 import { cached, onyx, onyxAsUser } from '@/lib/onyx'
 
 import { categoryHref } from '@/lib/categoryHref'
-import { originalityLabels, relationId } from '@onyx/core/shared'
+import { inStock, originalityLabels, relationId } from '@onyx/core/shared'
 import type { ProductSeo } from '@onyx/sdk/seo'
 
 import { plainText } from './features'
@@ -63,7 +63,7 @@ export const findRailProducts = async (where: Where) => {
       sort: '-createdAt',
       where: { and: [{ _status: { equals: 'published' } }, where] },
     },
-    cached('products', 'media'),
+    cached('products', 'media', 'variants'),
   )
   return docs.map(toCard)
 }
@@ -75,10 +75,7 @@ export const productImages = (product: Product) =>
     .filter((image): image is Media => typeof image === 'object' && image !== null) ?? []
 
 /** موجودی دارد؟ (برای محصول تنوع‌دار، حداقل یک تنوع موجود) */
-export const productInStock = (product: Product) =>
-  product.enableVariants
-    ? Boolean(product.variants?.docs?.some((v) => typeof v === 'object' && (v.inventory ?? 0) > 0))
-    : (product.inventory ?? 0) > 0
+export const productInStock = (product: Product) => inStock(product)
 
 /** دستهٔ اصلی محصول (اولین دستهٔ انتخابی) */
 export const mainCategory = (product: Product) =>

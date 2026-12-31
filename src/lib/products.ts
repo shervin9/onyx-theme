@@ -55,12 +55,12 @@ export const toCard = (
     priceInIRT: product.priceInIRT,
     slug: product.slug,
     title: product.title,
-    // از تنوع‌ها فقط قیمت لازم است (ارزان‌ترین و «از …»)
+    // از تنوع‌ها فقط قیمت (ارزان‌ترین و «از …») و موجودی لازم است
     ...(product.enableVariants
       ? {
           variants: {
             docs: (product.variants?.docs ?? []).flatMap((v) =>
-              typeof v === 'object' ? [{ id: v.id, priceInIRT: v.priceInIRT } as Variant] : [],
+              typeof v === 'object' ? [{ id: v.id, inventory: v.inventory, priceInIRT: v.priceInIRT } as Variant] : [],
             ),
           },
         }

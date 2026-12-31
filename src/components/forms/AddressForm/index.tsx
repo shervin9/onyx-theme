@@ -169,6 +169,8 @@ export const AddressForm: React.FC<Props> = ({
           label="استان"
           onChange={(state) => {
             set('state', state ?? '')
+            // شهرِ استان قبلی، هزینهٔ ارسال و مقصد را اشتباه می‌کند
+            if ((state ?? '') !== values.state) set('city', '')
           }}
           required
           value={values.state || null}

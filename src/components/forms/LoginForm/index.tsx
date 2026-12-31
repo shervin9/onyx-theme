@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/providers/Auth'
 import { Button, Input } from '@kashi-ui/react'
-import { useRouter } from 'next/navigation'
+import { ApiError } from '@onyx/core/shared'
 import React, { useCallback, useState } from 'react'
 
 type Props = {
@@ -13,7 +13,6 @@ type Props = {
 /** ورود با ایمیل و رمز عبور — مسیر فرعی برای مدیران؛ مشتری‌ها با موبایل و کد پیامکی وارد می‌شوند. */
 export const LoginForm: React.FC<Props> = ({ redirectTo = '/account' }) => {
   const { login } = useAuth()
-  const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string>()
@@ -30,14 +29,21 @@ export const LoginForm: React.FC<Props> = ({ redirectTo = '/account' }) => {
       setError(undefined)
       try {
         await login({ email: email.trim(), password })
-        router.replace(redirectTo)
-        router.refresh()
-      } catch {
-        setError('ایمیل یا گذرواژه صحیح نیست. لطفاً دوباره تلاش کنید.')
+        // بارگذاری کامل، تا افزونهٔ فروشگاه هم کاربر تازه را بخواند
+        window.location.replace(redirectTo)
+      } catch (err) {
+        const status = err instanceof ApiError ? err.status : undefined
+        setError(
+          status === 0
+            ? (err as Error).message
+            : status === 400 || status === 401
+              ? 'ایمیل یا گذرواژه صحیح نیست. لطفاً دوباره تلاش کنید.'
+              : 'ورود انجام نشد. چند لحظه بعد دوباره تلاش کنید.',
+        )
         setBusy(false)
       }
     },
-    [email, login, password, redirectTo, router],
+    [email, login, password, redirectTo],
   )
 
   return (

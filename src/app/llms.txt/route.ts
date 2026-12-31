@@ -51,7 +51,7 @@ export async function GET() {
   const text = llmsTxt({
     categories: categories.map((c) => ({ path: categoryHref(c), title: c.title })),
     facts: [
-      'زبان سایت فارسی و قیمت‌ها به تومان است. ارسال به سراسر ایران.',
+      'زبان سایت فارسی و قیمت‌ها به تومان است.',
       ...(shop?.freeShippingThreshold
         ? [`ارسال رایگان برای خرید بالای ${shop.freeShippingThreshold.toLocaleString('en-US')} تومان.`]
         : []),

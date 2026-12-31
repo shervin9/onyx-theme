@@ -7,7 +7,8 @@
   "sideEffects": false,
   "exports": {
     "./shared": "./src/shared/index.ts",
-    "./persian": "./src/persian.ts"
+    "./persian": "./src/persian.ts",
+    "./security-headers": "./src/securityHeaders.ts"
   },
   "dependencies": {
     "@onyx/persian": "workspace:*"

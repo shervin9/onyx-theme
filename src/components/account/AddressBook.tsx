@@ -2,7 +2,8 @@
 
 import { AddressItem } from '@/components/addresses/AddressItem'
 import { CreateAddressModal } from '@/components/addresses/CreateAddressModal'
-import { useAddresses } from '@onyx/react'
+import { Button } from '@kashi-ui/react'
+import { useAddresses, useAddressesStatus } from '@onyx/react'
 import React from 'react'
 
 import { EmptyState } from './ui'
@@ -10,6 +11,26 @@ import { EmptyState } from './ui'
 /** دفترچهٔ آدرس: هر آدرس در یک کارت با ویرایش، و دکمهٔ افزودن آدرس جدید. */
 export const AddressBook = () => {
   const { addresses } = useAddresses()
+  const status = useAddressesStatus()
+
+  if (status === 'loading')
+    return (
+      <div aria-label="در حال بارگذاری آدرس‌ها" className="h-40 animate-pulse rounded-2xl bg-muted" role="status" />
+    )
+
+  if (status === 'failed')
+    return (
+      <EmptyState
+        action={
+          <Button onClick={() => window.location.reload()} size="lg" variant="primary">
+            تلاش دوباره
+          </Button>
+        }
+        icon="info"
+        text="اتصال اینترنت را بررسی کنید."
+        title="آدرس‌ها بارگذاری نشد"
+      />
+    )
 
   if (!addresses?.length) {
     return (

@@ -9,11 +9,12 @@ import { ProductRail } from '@/components/ProductRail'
 import { SectionHeading } from '@/components/SectionHeading'
 import { toPersianDigits } from '@onyx/core/persian'
 import { Button } from '@kashi-ui/react'
+import { useCartStatus } from '@onyx/react'
 import Link from 'next/link'
 import React from 'react'
 
-import { useCartReady, useCartTotals } from './cartData'
-import { CartEmpty, CartLines } from './CartLines'
+import { useCartTotals } from './cartData'
+import { CartEmpty, CartLines, CartLoadError } from './CartLines'
 import { CartSummary, FreeShippingProgress } from './CartSummary'
 import { CouponBox } from './CouponBox'
 
@@ -36,11 +37,11 @@ export const CartPage = ({ suggestions = [] }: { suggestions?: Partial<Product>[
   const { count } = totals
 
   // سبد از localStorage و سپس API بارگذاری می‌شود؛ تا آن موقع «سبد خالی» نشان داده نشود
-  const ready = useCartReady()
+  const status = useCartStatus()
 
   const inCart = new Set(totals.lines.map((l) => l.product.id))
   const suggested = suggestions.filter((p) => p.id && !inCart.has(p.id)).slice(0, 12)
-  const isEmpty = ready && !count
+  const isEmpty = !count && status !== 'loading'
 
   return (
     <>
@@ -61,7 +62,7 @@ export const CartPage = ({ suggestions = [] }: { suggestions?: Partial<Product>[
 
         {isEmpty ? (
           <div>
-            <CartEmpty />
+            {status === 'failed' ? <CartLoadError /> : <CartEmpty />}
           </div>
         ) : (
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">

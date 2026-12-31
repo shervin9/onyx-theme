@@ -21,7 +21,7 @@ export type CheckoutFlow = {
   notes?: string
   shippingMethod?: string
   /** گزینهٔ ارسال انتخاب‌شده با قیمتی که سرور محاسبه کرده (فقط برای نمایش؛ مبلغ نهایی را سرور تعیین می‌کند) */
-  shippingQuote?: { eta?: string; id: string; label: string; price: number }
+  shippingQuote?: { eta?: string; id: string; label: string; price: number; /** جمع سبدی که برایش قیمت گرفته شد */ subtotal?: number }
 }
 
 const listeners = new Set<() => void>()

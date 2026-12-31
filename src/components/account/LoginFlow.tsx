@@ -7,7 +7,6 @@ import { toPersianDigits } from '@onyx/core/persian'
 import { useAuth } from '@/providers/Auth'
 import type { MyCatalogs } from '@onyx/sdk'
 import { Button, Input, MobileInput, OtpInput } from '@kashi-ui/react'
-import { useRouter } from 'next/navigation'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { apiFetch, OTP_CODE_LENGTH, OTP_TTL_SECONDS } from '@onyx/core/shared'
@@ -36,7 +35,6 @@ const Heading = ({ children, text }: { children: React.ReactNode; text: string }
  */
 export const LoginFlow = ({ redirectTo }: { redirectTo: string }) => {
   const { joinCatalog, requestOtp, updateProfile, user, verifyOtp } = useAuth()
-  const router = useRouter()
   const site = useSite()
 
   const [step, setStep] = useState<Step>(site.sms ? 'mobile' : 'email')
@@ -58,9 +56,9 @@ export const LoginFlow = ({ redirectTo }: { redirectTo: string }) => {
   }, [secondsLeft])
 
   const finish = useCallback(() => {
-    router.replace(redirectTo)
-    router.refresh()
-  }, [redirectTo, router])
+    // بارگذاری کامل: افزونهٔ فروشگاه کاربر را فقط هنگام باز شدن صفحه می‌خواند (سبد، ثبت آدرس)
+    window.location.replace(redirectTo)
+  }, [redirectTo])
 
   const sendCode = useCallback(
     async (target: string, isResend = false) => {
@@ -89,7 +87,8 @@ export const LoginFlow = ({ redirectTo }: { redirectTo: string }) => {
 
   const submitMobile = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!mobileValid || busy) return
+    if (busy) return
+    if (!mobileValid) return setError('شمارهٔ موبایل را کامل وارد کنید؛ مثل ۰۹۱۲۳۴۵۶۷۸۹.')
     void sendCode(mobile)
   }
 
@@ -340,7 +339,6 @@ export const LoginFlow = ({ redirectTo }: { redirectTo: string }) => {
       <Button
         block
         className="mt-5"
-        disabled={!mobileValid}
         loading={busy}
         size="lg"
         type="submit"

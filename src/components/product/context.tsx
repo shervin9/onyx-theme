@@ -43,6 +43,8 @@ type PdpContextType = {
   stock?: number
   /** آیا اصلاً چیزی برای فروش هست (حتی اگر تنوعی انتخاب نشده) */
   inStock: boolean
+  /** کالای بی‌قیمت فروخته نمی‌شود */
+  priced: boolean
   /** سبد: ردیف همین محصول/تنوع */
   cartItemId?: string
   quantity: number
@@ -153,7 +155,7 @@ export const PdpProvider = ({
   }, [groups.length, picked, variant])
 
   const base = getPricing(product)
-  const price = variant?.priceInIRT ?? base.price
+  const price = variant ? (variant.priceInIRT ?? product.priceInIRT ?? undefined) : base.price
   const compareAt =
     product.compareAtPrice && price && product.compareAtPrice > price
       ? product.compareAtPrice
@@ -209,10 +211,11 @@ export const PdpProvider = ({
       if (sheetOpen && chosen) {
         setSheetOpen(false)
         // تنوع ناموجود هم انتخاب می‌شود تا «موجود شد خبرم کن» برای همان ثبت شود
-        if ((chosen.inventory ?? 0) > 0) void addVariant(chosen.id)
+        if ((chosen.inventory ?? 0) > 0 && (chosen.priceInIRT ?? product.priceInIRT))
+          void addVariant(chosen.id)
       }
     },
-    [addVariant, selected, sheetOpen, variantFor],
+    [addVariant, product.priceInIRT, selected, sheetOpen, variantFor],
   )
 
   const cartItemId = cartItem?.id ?? undefined
@@ -248,6 +251,7 @@ export const PdpProvider = ({
     pick,
     pickerHint,
     price,
+    priced: Boolean(price),
     product,
     quantity,
     requestPick,

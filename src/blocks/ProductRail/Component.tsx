@@ -8,7 +8,7 @@ import React from 'react'
 import { cached, onyx } from '@/lib/onyx'
 import { categoryHref } from '@/lib/categoryHref'
 import { toCard } from '@/lib/products'
-import { relationId } from '@onyx/core/shared'
+import { inStock, relationId } from '@onyx/core/shared'
 
 const loadProducts = async ({ category, limit, products, source }: Props): Promise<Product[]> => {
   if (source === 'selected') {
@@ -27,7 +27,7 @@ const loadProducts = async ({ category, limit, products, source }: Props): Promi
   const result = await onyx.data.find<Product>(
     'products',
     { depth: 1, limit: limit ?? 10, sort: '-createdAt', where: { and: where } },
-    cached('products', 'media'),
+    cached('products', 'media', 'variants'),
   )
 
   return source === 'deals'
@@ -38,7 +38,7 @@ const loadProducts = async ({ category, limit, products, source }: Props): Promi
 /** ردیف محصولات. «پیشنهاد ویژه» همان ردیف روی زمینهٔ خنثی است تا از بقیه جدا شود. */
 export const ProductRailBlock: React.FC<Props> = async (props) => {
   // ناموجودها آخر ردیف: اول چیزی دیده شود که می‌شود خرید
-  const soldOut = (p: Product) => Number(!p.enableVariants && p.inventory === 0)
+  const soldOut = (p: Product) => Number(!inStock(p))
   const items = (await loadProducts(props)).sort((a, b) => soldOut(a) - soldOut(b)).map(toCard)
   if (!items.length) return null
 
@@ -48,7 +48,7 @@ export const ProductRailBlock: React.FC<Props> = async (props) => {
         ? categoryHref(props.category)
         : `/shop?category=${props.category}`
       : props.source === 'deals'
-        ? '/shop?sort=-compareAtPrice'
+        ? '/shop?sort=discount'
         : '/shop'
 
   const body = (

@@ -55,7 +55,7 @@ export const QuantityStepper = ({ className }: { className?: string }) => {
  * اگر تنوع انتخاب نشده باشد غیرفعال نیست؛ با لمس، انتخابگر را نشان می‌دهد.
  */
 export function AddToCart({ compact = false }: { compact?: boolean }) {
-  const { add, busy, inStock, needsVariant, quantity, requestPick, stock } = usePdp()
+  const { add, busy, inStock, needsVariant, priced, quantity, requestPick, stock } = usePdp()
   const soldOut = !inStock || stock === 0
 
   if (soldOut) return <NotifyMe />
@@ -77,6 +77,13 @@ export function AddToCart({ compact = false }: { compact?: boolean }) {
       </div>
     )
   }
+
+  if (!priced)
+    return (
+      <Button block className="!h-12" disabled size="lg" type="button" variant="secondary">
+        قیمت ثبت نشده است
+      </Button>
+    )
 
   return (
     <Button

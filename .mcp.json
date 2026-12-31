@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "onyx-store": {
+      "command": "node",
+      "args": ["tools/onyx-mcp.mjs"]
+    }
+  }
+}

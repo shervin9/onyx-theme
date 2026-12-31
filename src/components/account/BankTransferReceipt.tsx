@@ -17,6 +17,15 @@ import { Icon } from '@/components/icons/Icon'
 import { Panel } from '@/components/account/ui'
 import { useSite } from '@/providers/Site'
 
+const deadline = new Intl.DateTimeFormat('fa-IR', {
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  month: 'long',
+  timeZone: 'Asia/Tehran',
+  weekday: 'long',
+})
+
 export const BankTransferReceipt = ({
   order,
   accessToken,
@@ -107,7 +116,14 @@ export const BankTransferReceipt = ({
         )}
         {canUpload && (
           <form className="flex flex-col gap-4 border-t pt-5" noValidate onSubmit={submit}>
-            <h3 className="font-black">ارسال رسید واریز</h3>
+            <div className="flex flex-col gap-1">
+              <h3 className="font-black">ارسال رسید واریز</h3>
+              {bank.reviewStatus === 'awaiting_receipt' && bank.receiptDeadline && (
+                <p className="text-sm leading-7 text-muted-foreground">
+                  مهلت: {deadline.format(new Date(bank.receiptDeadline))}. بعد از آن، سفارش بدون رسید لغو می‌شود.
+                </p>
+              )}
+            </div>
             <ReceiptFields
               disabled={busy}
               onChange={(patch) => setReceipt((r) => ({ ...r, ...patch }))}

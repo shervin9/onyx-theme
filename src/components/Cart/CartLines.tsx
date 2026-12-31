@@ -9,9 +9,10 @@ import { cn } from '@/utilities/cn'
 import { Button } from '@kashi-ui/react'
 import { useCart } from '@onyx/react'
 import Link from 'next/link'
+import { toast } from 'sonner'
 import { ProductPlaceholder } from '@/components/ProductPlaceholder'
 
-import { type CartLine, useCartLines } from './cartData'
+import { type CartLine, isShort, useCartLines } from './cartData'
 import { discountPercent } from '@onyx/core/shared'
 import { DiscountBadge } from '@/components/ui/badges'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -21,6 +22,8 @@ const QuantityStepper = ({ line }: { line: CartLine }) => {
   const { decrementItem, incrementItem, isLoading, removeItem } = useCart()
   const { item, quantity: qty, stock } = line
   const atMax = typeof stock === 'number' && qty >= stock
+  const run = (change: Promise<void>) =>
+    change.catch(() => toast.error('سبد خرید تغییر نکرد؛ دوباره تلاش کنید.'))
   const btn =
     'grid h-full w-11 place-items-center rounded-xl transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-40'
 
@@ -30,7 +33,7 @@ const QuantityStepper = ({ line }: { line: CartLine }) => {
         aria-label="افزایش تعداد"
         className={cn(btn, 'text-brand-text')}
         disabled={isLoading || atMax || !item.id}
-        onClick={() => item.id && incrementItem(item.id)}
+        onClick={() => item.id && run(incrementItem(item.id))}
         type="button"
       >
         <Icon name="plus" size={18} />
@@ -42,7 +45,7 @@ const QuantityStepper = ({ line }: { line: CartLine }) => {
         aria-label={qty > 1 ? 'کاهش تعداد' : 'حذف از سبد'}
         className={cn(btn, qty > 1 ? 'text-brand-text' : 'text-destructive-foreground')}
         disabled={isLoading || !item.id}
-        onClick={() => item.id && (qty > 1 ? decrementItem(item.id) : removeItem(item.id))}
+        onClick={() => item.id && run(qty > 1 ? decrementItem(item.id) : removeItem(item.id))}
         type="button"
       >
         <Icon name={qty > 1 ? 'minus' : 'trash'} size={18} />
@@ -63,7 +66,6 @@ const LineItem = ({
   const { href, image, manufacturer, options, product, quantity, unitCompareAt, unitPrice } = line
   const discount = discountPercent(unitPrice, unitCompareAt)
   const meta = [manufacturer, options].filter(Boolean).join(' · ')
-  const outOfStock = typeof line.stock === 'number' && line.stock < quantity
 
   return (
     <li className="flex gap-3 py-4 sm:gap-4">
@@ -91,9 +93,11 @@ const LineItem = ({
           {product.title}
         </Link>
         {meta && <p className="truncate text-xs text-muted-foreground">{meta}</p>}
-        {outOfStock && (
+        {isShort(line) && (
           <p className="text-xs font-medium text-destructive-foreground">
-            موجودی کافی نیست؛ تعداد را کم کنید.
+            {line.stock
+              ? `فقط ${toPersianDigits(line.stock)} عدد موجود است؛ تعداد را کم کنید.`
+              : 'این کالا تمام شده است؛ آن را از سبد بردارید.'}
           </p>
         )}
 
@@ -157,5 +161,20 @@ export const CartEmpty = ({ onNavigate }: { onNavigate?: () => void }) => (
         : 'محصولات فروشگاه را ببینید و هرچه لازم دارید به سبد اضافه کنید.'
     }
     title="سبد خرید شما خالی است"
+  />
+)
+
+/** سبدی هست ولی نیامد (شبکهٔ قطع)؛ «خالی» گفته نمی‌شود چون کالاهای مشتری سر جایشان است */
+export const CartLoadError = () => (
+  <EmptyState
+    action={
+      <Button onClick={() => window.location.reload()} size="lg" variant="primary">
+        تلاش دوباره
+      </Button>
+    }
+    className="px-6 py-16"
+    icon="info"
+    text="کالاهای شما محفوظ است. اتصال اینترنت را بررسی کنید."
+    title="سبد خرید بارگذاری نشد"
   />
 )

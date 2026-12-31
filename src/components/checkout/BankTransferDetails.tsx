@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import type { Order, ShopSetting } from '@/payload-types'
+import type { Order } from '@/payload-types'
 import { Icon } from '@/components/icons/Icon'
 import { Price } from '@/components/Price'
 import { formatNumber } from '@onyx/core/shared'
@@ -102,7 +102,11 @@ export const BankTransferDetails = ({
   )
 }
 
-export type BankTransferSettings = NonNullable<ShopSetting['bankTransfer']> & {
+/** حساب فروشگاه؛ فقط وقتی مشتری این روش را انتخاب کرده و با سبد خودش گرفته می‌شود */
+export type BankAccount = Destination & { instructions?: string | null }
+
+export type PaymentSettings = {
+  /** کارت‌به‌کارت فعال است */
   available: boolean
   /** درگاه‌های آنلاینی که کلید دارند */
   gateways?: string[]

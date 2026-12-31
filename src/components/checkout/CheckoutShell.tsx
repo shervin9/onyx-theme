@@ -1,7 +1,8 @@
 'use client'
 
 import { AppBar } from '@/components/AppBar'
-import { useCartReady, useCartTotals } from '@/components/Cart/cartData'
+import { useCartTotals } from '@/components/Cart/cartData'
+import { CartLoadError } from '@/components/Cart/CartLines'
 import { CartSummary, FreeShippingProgress } from '@/components/Cart/CartSummary'
 import { CouponAutoApply } from '@/components/Cart/CouponAutoApply'
 import { CouponBox } from '@/components/Cart/CouponBox'
@@ -11,6 +12,7 @@ import { Price } from '@/components/Price'
 import { toPersianDigits } from '@onyx/core/persian'
 import { cn } from '@/utilities/cn'
 import { Button, Stepper } from '@kashi-ui/react'
+import { useCartStatus } from '@onyx/react'
 import Link from 'next/link'
 import { ProductPlaceholder } from '@/components/ProductPlaceholder'
 import React, { useState } from 'react'
@@ -138,7 +140,8 @@ export const CheckoutShell = ({
   summaryItems?: boolean
   title: string
 }) => {
-  const ready = useCartReady()
+  const status = useCartStatus()
+  const ready = status !== 'loading'
   const totals = useCartTotals()
   const empty = ready && totals.count === 0
 
@@ -180,6 +183,10 @@ export const CheckoutShell = ({
             >
               <div className="h-64 flex-1 animate-pulse rounded-3xl bg-card" />
               <div className="h-64 animate-pulse rounded-3xl bg-card lg:w-80" />
+            </div>
+          ) : status === 'failed' ? (
+            <div className="surface">
+              <CartLoadError />
             </div>
           ) : empty ? (
             <div className="surface flex flex-col items-center gap-4 px-6 py-14 text-center">

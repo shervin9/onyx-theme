@@ -8,8 +8,8 @@ import { ThemeSelector } from '@/providers/Theme/ThemeSelector'
 import { siteConfig } from '@/site.config'
 import { getSite } from '@/lib/site'
 import { getCachedGlobal } from '@/utilities/getGlobals'
-import { toLatinDigits, toPersianDigits } from '@onyx/core/persian'
-import { realPhone } from '@onyx/core/shared'
+import { toPersianDigits } from '@onyx/core/persian'
+import { phoneList } from '@onyx/core/shared'
 import Link from 'next/link'
 import React, { Suspense } from 'react'
 
@@ -46,7 +46,7 @@ export async function Footer() {
     .replace(/\D/g, '')
   const fixed = ['/find-order', '/contact', '/shop']
   const guides = (footer.navItems ?? []).filter((item) => !fixed.includes(item.link.url ?? ''))
-  const phone = realPhone(settings?.supportPhone)
+  const phones = phoneList(settings?.supportPhone)
 
   return (
     <footer className="mt-20 bg-(--footer) text-white sm:mt-28" data-theme="dark">
@@ -58,13 +58,14 @@ export async function Footer() {
           <p className="mt-5 max-w-sm text-[15px] leading-7 text-white/75">
             {site.description}
           </p>
-          {phone && (
-            <a
-              className="mt-4 inline-flex min-h-11 items-center text-lg font-bold"
-              href={`tel:${toLatinDigits(phone).replace(/[^\d+]/g, '')}`}
-            >
-              <span className="ltr-nums">{toPersianDigits(phone)}</span>
-            </a>
+          {phones.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-x-6">
+              {phones.map(({ href, label }) => (
+                <a className="inline-flex min-h-11 items-center text-lg font-bold" href={href} key={href}>
+                  <span className="ltr-nums">{toPersianDigits(label)}</span>
+                </a>
+              ))}
+            </div>
           )}
           {/* کد رسمی اینماد فقط از پنل مدیریت (دسترسی مدیر) وارد می‌شود */}
           {settings?.enamadCode && <EnamadSeal html={settings.enamadCode} />}

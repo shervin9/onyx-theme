@@ -14,9 +14,11 @@ import { getSite } from '@/lib/site'
 import { formatDateTime } from '@/utilities/formatDateTime'
 import { Alert } from '@kashi-ui/react'
 import Link from 'next/link'
+import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { getOptionalUser, loginUrl } from '@/components/account/server'
-import { relationId } from '@onyx/core/shared'
+import { onyx } from '@/lib/onyx'
+import { OnyxError } from '@onyx/sdk'
 import { BankTransferReceipt } from '@/components/account/BankTransferReceipt'
 
 export const dynamic = 'force-dynamic'
@@ -39,8 +41,22 @@ const Row = ({ children, label }: { children: React.ReactNode; label: string }) 
   </div>
 )
 
+/** سفارش مهمان با لینک دسترسی؛ IP مشتری هم می‌رود تا سقف درخواست برای همهٔ مشتری‌ها یکی حساب نشود */
+const guestOrder = async ({ accessToken, email, id }: { accessToken: string; email: string; id: string }) => {
+  const ip = (await headers()).get('x-forwarded-for')
+  return onyx
+    .request<Order>('GET', `/storefront/orders/${id}/guest`, {
+      init: { cache: 'no-store', ...(ip ? { headers: { 'x-forwarded-for': ip } } : {}) },
+      query: { accessToken, email },
+    })
+    .catch((err: unknown) => {
+      if (err instanceof OnyxError && err.status === 404) return undefined
+      throw err
+    })
+}
+
 export default async function OrderPage({ params, searchParams }: PageProps) {
-  const { onyx, user } = await getOptionalUser()
+  const { onyx: client, user } = await getOptionalUser()
 
   const { sms } = await getSite()
   const { id } = await params
@@ -49,47 +65,33 @@ export default async function OrderPage({ params, searchParams }: PageProps) {
   // مهمان بدون لینک دسترسی: اول باید وارد شود
   if (!user && !accessToken) redirect(sms ? loginUrl(`/orders/${id}`) : '/find-order')
 
-  let order: Order | null = null
+  if (!/^\d{1,9}$/.test(id)) notFound()
 
-  try {
-    const orderResult = user
-      ? (
-          await onyx.data.find<Order>('orders', {
-            depth: 2,
-            limit: 1,
-            where: { and: [{ id: { equals: id } }, { customer: { equals: user.id } }] },
-          })
-        ).docs[0]
-      : await onyx
-          .request<Order>('GET', `/storefront/orders/${encodeURIComponent(id)}/guest`, {
-            query: { accessToken, email },
-          })
-          .catch(() => undefined)
-
-    const canAccessAsGuest =
-      !user &&
-      email &&
-      accessToken &&
-      orderResult?.customerEmail &&
-      orderResult.customerEmail === email
-    const canAccessAsUser =
-      user && orderResult?.customer && relationId(orderResult.customer) === user.id
-
-    if (orderResult && (canAccessAsGuest || canAccessAsUser)) order = orderResult
-  } catch (error) {
-    console.error('Failed to load order', error)
-  }
-
+  // خطای بک‌اند به error.tsx می‌رود، نه «پیدا نشد»
+  const own = user
+    ? (
+        await client.data.find<Order>('orders', {
+          depth: 2,
+          limit: 1,
+          where: { and: [{ id: { equals: id } }, { customer: { equals: user.id } }] },
+        })
+      ).docs[0]
+    : undefined
+  // کاربر واردشده هم می‌تواند لینک سفارشی را که مهمان ثبت کرده باز کند
+  const order = own ?? (accessToken && email ? await guestOrder({ accessToken, email, id }) : undefined)
   if (!order) notFound()
 
   // خطای این بخش (یا موتور قدیمی‌تر) صفحهٔ سفارش را خراب نمی‌کند
   const returns =
     order.status === 'completed' || order.status === 'refunded'
-      ? await onyx.returns.get(order.id, user ? undefined : accessToken).catch(() => null)
+      ? await client.returns.get(order.id, own ? undefined : accessToken).catch(() => null)
       : null
 
-  const justPaid = paid === '1' && order.status === 'processing'
+  // سفارش واریزی که با کد تخفیف رایگان شده، واریز و رسید ندارد
+  const free = placed === '1' && !order.bankTransfer?.reviewStatus
+  const justPaid = (paid === '1' || free) && order.status === 'processing'
   const shipping = order.shippingAddress
+  const { customerNote } = order as Order & { customerNote?: null | string }
   // تازه ثبت‌شده با واریز دستی (برگشت از مرحلهٔ پرداخت)
   const justPlaced = placed === '1' && Boolean(order.bankTransfer?.reviewStatus)
 
@@ -147,6 +149,7 @@ export default async function OrderPage({ params, searchParams }: PageProps) {
             bankTransfer: {
               reviewStatus: order.bankTransfer.reviewStatus,
               destination: order.bankTransfer.destination,
+              receiptDeadline: order.bankTransfer.receiptDeadline,
               reviewNote: order.bankTransfer.reviewNote,
               trackingCode: order.bankTransfer.trackingCode,
             },
@@ -190,10 +193,16 @@ export default async function OrderPage({ params, searchParams }: PageProps) {
       </Panel>
 
       <Panel title="اقلام سفارش">
-        <OrderLines items={order.items} reviewable={Boolean(user) && order.status === 'completed'} />
+        <OrderLines items={order.items} reviewable={Boolean(own) && order.status === 'completed'} />
       </Panel>
 
-      <ReturnPanel accessToken={user ? '' : accessToken} info={returns} orderId={order.id} />
+      {customerNote && (
+        <Panel title="توضیحات سفارش">
+          <p className="whitespace-pre-line break-words text-sm leading-7">{customerNote}</p>
+        </Panel>
+      )}
+
+      <ReturnPanel accessToken={own ? '' : accessToken} info={returns} orderId={order.id} />
 
       {shipping && (
         <Panel title="آدرس تحویل">

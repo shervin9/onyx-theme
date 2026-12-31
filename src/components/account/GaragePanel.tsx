@@ -72,7 +72,7 @@ export const GaragePanel = () => {
       </div>
 
       <div className="mt-5 grid gap-2 sm:grid-cols-3">
-        <Button as={Link} block href="/shop" size="lg" variant="primary">
+        <Button as={Link} block href={`/shop?car=${encodeURIComponent(vehicle.slug)}`} size="lg" variant="primary">
           محصولات سازگار
         </Button>
         <Button block onClick={() => setSelectorOpen(true)} size="lg" variant="secondary">

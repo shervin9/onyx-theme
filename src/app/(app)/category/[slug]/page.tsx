@@ -30,7 +30,7 @@ const categoryBySlug = async (params: Args['params']) => {
 export async function generateMetadata({ params }: Args): Promise<Metadata> {
   const [category, site] = await Promise.all([categoryBySlug(params), getSite()])
   return docMetadata(category, {
-    description: `خرید ${category.title} از ${site.name}؛ قیمت روز، مشخصات و موجودی همهٔ مدل‌ها با ارسال به سراسر ایران.`,
+    description: `خرید ${category.title} از ${site.name}؛ قیمت روز، مشخصات و موجودی همهٔ مدل‌ها.`,
     image: category.image,
     path: `/category/${category.slug}`,
     title: `خرید ${category.title}`,

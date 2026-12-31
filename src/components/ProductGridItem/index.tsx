@@ -7,7 +7,7 @@ import { DiscountBadge } from '@/components/ui/badges'
 import { siteConfig } from '@/site.config'
 import { cn } from '@/utilities/cn'
 import { toPersianDigits } from '@onyx/core/persian'
-import { formatNumber, getPricing } from '@onyx/core/shared'
+import { formatNumber, getPricing, inStock } from '@onyx/core/shared'
 import Link from 'next/link'
 import React from 'react'
 
@@ -23,7 +23,7 @@ type Props = {
 export const ProductGridItem: React.FC<Props> = ({ className, product }) => {
   const { compareAt, discount, from, price } = getPricing(product)
   const image = product.gallery?.[0]?.image
-  const outOfStock = !product.enableVariants && product.inventory === 0
+  const outOfStock = !inStock(product)
   const fitCount = product.fitment?.vehicles?.length ?? 0
 
   return (

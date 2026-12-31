@@ -1,16 +1,19 @@
 import type { User } from '@/payload-types'
-import type { OnyxClient } from '@onyx/sdk'
+import { type OnyxClient, OnyxError } from '@onyx/sdk'
 
 import { redirect } from 'next/navigation'
 
 import { onyxAsUser } from '@/lib/onyx'
 
-/** کاربر واردشده (یا null برای مهمان) و کلاینتی که با کوکی همین کاربر درخواست می‌فرستد */
+/** کاربر واردشده (یا null برای مهمان) و کلاینتی که با کوکی همین کاربر درخواست می‌فرستد؛ قطعی بک‌اند «مهمان» نیست */
 export const getOptionalUser = async (): Promise<{ onyx: OnyxClient; user: User | null }> => {
   const onyx = await onyxAsUser()
   const { user } = await onyx
     .request<{ user: User | null }>('GET', '/users/me')
-    .catch(() => ({ user: null }))
+    .catch((err: unknown) => {
+      if (err instanceof OnyxError && (err.status === 401 || err.status === 403)) return { user: null }
+      throw err
+    })
   return { onyx, user: user ?? null }
 }
 

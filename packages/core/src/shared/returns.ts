@@ -26,10 +26,12 @@ export const RETURN_GRACE_DAYS = 7
 export const returnDeadline = (shippedAt: null | string | undefined, returnDays: null | number | undefined) =>
   shippedAt && returnDays ? new Date(new Date(shippedAt).getTime() + (returnDays + RETURN_GRACE_DAYS) * DAY) : null
 
+type Line = { quantity: number; unitPrice?: null | number }
+type OrderLine = Line & { discount?: null | number; id?: null | string }
 type OrderMoney = {
   amount?: null | number
   discount?: null | number
-  items?: { quantity: number; unitPrice?: null | number }[] | null
+  items?: OrderLine[] | null
   shippingCost?: null | number
 }
 
@@ -39,19 +41,26 @@ type OrderMoney = {
  */
 export const suggestedRefund = (
   order: OrderMoney,
-  lines: { quantity: number; unitPrice?: null | number }[],
+  lines: (Line & { line?: string })[],
   { full, refunded = 0 }: { full: boolean; refunded?: number },
 ): null | number => {
   const paid = order.amount ?? 0
   if (full) return Math.max(0, paid - refunded)
   const all = order.items ?? []
   if ([...all, ...lines].some((l) => typeof l.unitPrice !== 'number')) return null
-  const sum = (list: { quantity: number; unitPrice?: null | number }[]) =>
+  const sum = (list: Line[]) =>
     list.reduce((total, l) => total + l.unitPrice! * l.quantity, 0)
   const subtotal = sum(all)
   if (!subtotal) return null
+  const left = Math.max(0, paid - refunded)
+  // سهم هر ردیف از کد هنگام خرید ثبت شده؛ سفارش‌های قدیمی ندارند و تخفیفشان به نسبت قیمت پخش می‌شود
+  const own = lines.map((l) => all.find((item) => item.id && item.id === l.line))
+  if (own.every((item) => typeof item?.discount === 'number')) {
+    const discount = lines.reduce((total, l, i) => total + (own[i]!.discount! * l.quantity) / own[i]!.quantity, 0)
+    return Math.min(Math.round(sum(lines) - discount), left)
+  }
   const share = 1 - Math.min(1, (order.discount ?? 0) / subtotal)
-  return Math.min(Math.round(sum(lines) * share), Math.max(0, paid - refunded))
+  return Math.min(Math.round(sum(lines) * share), left)
 }
 
 /** کارت ۱۶ رقمی یا شبا؛ شمارهٔ کارت با رقم کنترلی بررسی می‌شود. نامعتبر: null */

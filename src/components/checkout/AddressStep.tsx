@@ -7,7 +7,7 @@ import { Icon } from '@/components/icons/Icon'
 import { toPersianDigits } from '@onyx/core/persian'
 import { useAuth } from '@/providers/Auth'
 import { cn } from '@/utilities/cn'
-import { useAddresses } from '@onyx/react'
+import { useAddresses, useAddressesStatus } from '@onyx/react'
 import { useRouter } from 'next/navigation'
 import React, { useEffect, useMemo, useState } from 'react'
 
@@ -127,23 +127,9 @@ export const AddressStep: React.FC = () => {
     phone: user?.mobile ?? '',
   } as FormInitial
 
-  // پلاگین فروشگاه وقتی کاربر آدرسی ندارد addresses را undefined نگه می‌دارد (نه [])؛
-  // پس «بدون آدرس» را جدا بررسی می‌کنیم تا مرحله در حالت بارگذاری گیر نکند
-  const [noSavedAddresses, setNoSavedAddresses] = useState(false)
-  useEffect(() => {
-    if (!isUser || addresses !== undefined) return
-    let alive = true
-    fetch('/api/addresses?depth=0&limit=1', { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((data: { totalDocs?: number }) => alive && setNoSavedAddresses(data.totalDocs === 0))
-      .catch(() => alive && setNoSavedAddresses(true))
-    return () => {
-      alive = false
-    }
-  }, [addresses, isUser])
-
-  const loading =
-    auth === 'loading' || !hydrated || (isUser && addresses === undefined && !noSavedAddresses)
+  // اگر آدرس‌ها نیایند هم فرم باز می‌شود تا خرید گیر نکند
+  const addressesStatus = useAddressesStatus()
+  const loading = auth === 'loading' || !hydrated || (isUser && addressesStatus === 'loading')
 
   return (
     <CheckoutShell
